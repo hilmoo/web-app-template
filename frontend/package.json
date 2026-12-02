@@ -17,7 +17,7 @@
     "@connectrpc/connect": "^2.3.0",
     "@connectrpc/connect-query": "^2.3.1",
     "@connectrpc/connect-web": "^2.3.0",
-    "@hookform/resolvers": "^6.0.2",
+    "@hookform/resolvers": "^7.0.9",
     "@mantine/core": "^9.7.4",
     "@mantine/hooks": "^9.7.4",
     "@mantine/modals": "^9.7.4",
