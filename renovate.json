@@ -187,7 +187,8 @@
       "description": "Dev container image + its nix volume names must change together",
       "matchPackageNames": ["ghcr.io/hilmoo/containers/my-devcontainer"],
       "groupName": "dev containers",
-      "automerge": false
+      "automerge": false,
+      "minimumReleaseAge": null
     },
     {
       "description": "sqlc is pinned in devbox.jsonc and the CI workflow: one PR",
