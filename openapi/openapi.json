@@ -320,15 +320,15 @@
                 "type": "string",
                 "format": "email",
                 "example": "user@example.com",
-                "x-oapi-codegen-extra-tags": {
+                "x-protoforge-extra-tags": {
                   "validate": "omitempty,email"
                 }
               },
-              "full_name": {
+              "fullName": {
                 "description": "Full name of the user.",
                 "type": "string",
                 "example": "Jane Doe",
-                "x-oapi-codegen-extra-tags": {
+                "x-protoforge-extra-tags": {
                   "validate": "omitempty"
                 }
               }
@@ -345,7 +345,7 @@
             "description": "Unique identifier.",
             "type": "string",
             "format": "uuid",
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "required,uuid"
             }
           },
@@ -354,23 +354,23 @@
             "type": "string",
             "format": "email",
             "example": "user@example.com",
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "required,email"
             }
           },
-          "full_name": {
+          "fullName": {
             "description": "Full name of the user.",
             "type": "string",
             "example": "Jane Doe",
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "required"
             }
           },
-          "created_at": {
+          "createdAt": {
             "description": "When it was created.",
             "type": "string",
             "format": "date-time",
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "required"
             }
           }
@@ -378,8 +378,8 @@
         "required": [
           "id",
           "email",
-          "full_name",
-          "created_at"
+          "fullName",
+          "createdAt"
         ]
       },
       "AuthPasswordLoginRequest": {
@@ -391,7 +391,7 @@
             "type": "string",
             "format": "email",
             "example": "user@example.com",
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "required,email"
             }
           },
@@ -399,7 +399,7 @@
             "description": "The account password",
             "type": "string",
             "example": "hunter2-correct-horse",
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "required"
             }
           }
@@ -418,15 +418,15 @@
             "type": "string",
             "format": "email",
             "example": "user@example.com",
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "required,email"
             }
           },
-          "full_name": {
+          "fullName": {
             "description": "Full name of the user.",
             "type": "string",
             "example": "Jane Doe",
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "required"
             }
           },
@@ -434,14 +434,14 @@
             "description": "The account password",
             "type": "string",
             "example": "hunter2-correct-horse",
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "required"
             }
           }
         },
         "required": [
           "email",
-          "full_name",
+          "fullName",
           "password"
         ]
       },
@@ -453,7 +453,7 @@
             "description": "A unique identifier for this error instance",
             "type": "string",
             "example": "123e4567-e89b-12d3-a456-426614174000",
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "required"
             }
           },
@@ -461,7 +461,7 @@
             "description": "A human-readable explanation of the error",
             "type": "string",
             "example": "Resource Not Found",
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "required"
             }
           },
@@ -469,7 +469,7 @@
             "description": "The HTTP status code associated with this error",
             "type": "string",
             "example": "Not Found",
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "required"
             }
           },
@@ -477,7 +477,7 @@
             "description": "An optional message providing more details about the error",
             "type": "string",
             "example": "The requested resource could not be found",
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "omitempty"
             }
           },
@@ -485,9 +485,10 @@
             "description": "An optional machine-readable error code for programmatic handling",
             "type": "integer",
             "example": 404,
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "required"
-            }
+            },
+            "x-protoforge-presence": true
           },
           "details": {
             "description": "Optional additional details about the error, such as missing resources or validation errors",
@@ -498,7 +499,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "x-oapi-codegen-extra-tags": {
+            "x-protoforge-extra-tags": {
               "validate": "omitempty"
             }
           }

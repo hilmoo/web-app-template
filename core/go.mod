@@ -3,8 +3,8 @@ module web-app-template-core
 go 1.27.4
 
 require (
-	connectrpc.com/connect v1.21.1
-	connectrpc.com/grpcreflect v1.3.1
+	connectrpc.com/connect/v2 v2.1.0
+	connectrpc.com/grpcreflect/v2 v2.0.0
 	github.com/caarlos0/env/v11 v11.4.2
 	github.com/go-playground/validator/v10 v10.30.4
 	github.com/golang-migrate/migrate/v4 v4.20.1

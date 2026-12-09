@@ -3,11 +3,10 @@ package helper_test
 import (
 	"context"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
-	"connectrpc.com/connect"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connectinprocess"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/types/known/emptypb"
 
@@ -38,7 +37,7 @@ func newClient(
 	sessions helper.SessionResolver,
 	procedure string,
 	seen *uuid.UUID,
-) *connect.Client[emptypb.Empty, emptypb.Empty] {
+) *connect.Client {
 	t.Helper()
 
 	interceptor := helper.NewAuthInterceptor(
@@ -56,34 +55,40 @@ func newClient(
 		},
 	)
 
-	mux := http.NewServeMux()
-	mux.Handle(procedure, connect.NewUnaryHandler(
-		procedure,
-		func(ctx context.Context, _ *connect.Request[emptypb.Empty]) (*connect.Response[emptypb.Empty], error) {
+	server := connect.NewServer(interceptor)
+	server.Register(connect.Method{
+		Spec: spec(procedure),
+		Handler: func(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+			if err := stream.Receive(&emptypb.Empty{}); err != nil {
+				return err
+			}
 			if id, errH := helper.UserIDFromContext(ctx); errH == nil {
 				*seen = id
 			}
 
-			return connect.NewResponse(&emptypb.Empty{}), nil
+			return stream.Send(&emptypb.Empty{})
 		},
-		connect.WithInterceptors(interceptor),
-	))
+	})
 
-	srv := httptest.NewServer(mux)
-	t.Cleanup(srv.Close)
-
-	return connect.NewClient[emptypb.Empty, emptypb.Empty](srv.Client(), srv.URL+procedure)
+	return connect.NewClient(connectinprocess.New(server))
 }
 
-func call(c *connect.Client[emptypb.Empty, emptypb.Empty], headers map[string]string) error {
-	req := connect.NewRequest(&emptypb.Empty{})
+func spec(procedure string) connect.Spec {
+	return connect.Spec{
+		Procedure:        procedure,
+		StreamType:       connect.StreamTypeUnary,
+		IdempotencyLevel: connect.IdempotencyUnknown,
+		Schema:           nil,
+	}
+}
+
+func call(c *connect.Client, procedure string, headers map[string]string) error {
+	ctx, info := connect.NewClientContext(context.Background())
 	for k, v := range headers {
-		req.Header().Set(k, v)
+		info.RequestHeader().Set(k, v)
 	}
 
-	_, err := c.CallUnary(context.Background(), req)
-
-	return err
+	return c.CallUnary(ctx, spec(procedure), &emptypb.Empty{}, &emptypb.Empty{})
 }
 
 func TestAuthInterceptor(t *testing.T) {
@@ -144,7 +149,7 @@ func TestAuthInterceptor(t *testing.T) {
 
 			var seen uuid.UUID
 
-			err := call(newClient(t, sessions, tt.procedure, &seen), tt.headers)
+			err := call(newClient(t, sessions, tt.procedure, &seen), tt.procedure, tt.headers)
 
 			if tt.wantCode == 0 {
 				if err != nil {

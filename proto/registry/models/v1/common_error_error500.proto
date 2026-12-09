@@ -34,7 +34,7 @@ message CommonErrorError500 {
 
   // An optional machine-readable error code for programmatic handling
   // @gotags: validate:"required"
-  int32 code = 3059181;
+  optional int32 code = 3059181;
 
   // Optional additional details about the error, such as missing resources or validation errors
   // @gotags: validate:"omitempty"

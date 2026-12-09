@@ -6,20 +6,20 @@ import (
 	"sync"
 	"time"
 
-	"connectrpc.com/connect"
+	"connectrpc.com/connect/v2"
 )
 
-// ConnectLogger returns a unary interceptor that logs one line per request, including any
+// ConnectLogger returns a server interceptor that logs one line per request, including any
 // attributes recorded by [ConnectError]. Server-side codes log at error, other failures at warn,
 // successes at debug.
-func ConnectLogger(logger *slog.Logger) connect.UnaryInterceptorFunc {
-	return func(next connect.UnaryFunc) connect.UnaryFunc {
-		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+func ConnectLogger(logger *slog.Logger) connect.ServerInterceptor {
+	return func(next connect.ServerFunc) connect.ServerFunc {
+		return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) error {
 			attrsByKey := &sync.Map{}
 			ctx = context.WithValue(ctx, logAttrsCtxKey{}, attrsByKey)
 
 			start := time.Now()
-			resp, err := next(ctx, req)
+			err := next(ctx, spec, stream)
 
 			var code connect.Code
 			if err != nil {
@@ -27,7 +27,7 @@ func ConnectLogger(logger *slog.Logger) connect.UnaryInterceptorFunc {
 			}
 
 			attrs := []slog.Attr{
-				slog.String("method", req.Spec().Procedure),
+				slog.String("method", spec.Procedure),
 				slog.Duration("latency", time.Since(start)),
 				slog.String("connect_code", code.String()),
 			}
@@ -44,7 +44,7 @@ func ConnectLogger(logger *slog.Logger) connect.UnaryInterceptorFunc {
 			})
 
 			logger.LogAttrs(ctx, connectLogLevel(err, code), "connect_request", attrs...)
-			return resp, err
+			return err
 		}
 	}
 }

@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"connectrpc.com/connect"
+	"connectrpc.com/connect/v2"
 
 	"web-app-template-core/internal/x/connectx"
 
@@ -74,7 +74,7 @@ type SessionResolver interface {
 	UserIDByToken(ctx context.Context, token string) (uuid.UUID, error)
 }
 
-type authInterceptor struct {
+type authenticator struct {
 	sessions      SessionResolver
 	serviceSecret string
 	policy        AccessPolicy
@@ -82,46 +82,35 @@ type authInterceptor struct {
 
 // NewAuthInterceptor returns a Connect interceptor that authenticates every call.
 // Procedures missing from policy require authentication.
-func NewAuthInterceptor(arg HandlerParams, sessions SessionResolver, policy ...AccessPolicy) connect.Interceptor {
+func NewAuthInterceptor(arg HandlerParams, sessions SessionResolver, policy ...AccessPolicy) connect.ServerInterceptor {
 	p := make(AccessPolicy)
 	for _, v := range policy {
 		maps.Copy(p, v)
 	}
-	return &authInterceptor{
+	a := &authenticator{
 		sessions:      sessions,
 		serviceSecret: arg.Config.ServiceSecret,
 		policy:        p,
 	}
-}
-
-func (i *authInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
-	return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
-		ctx, err := i.authenticate(ctx, req.Spec().Procedure, req.Header())
-		if err != nil {
-			return nil, err
+	return func(next connect.ServerFunc) connect.ServerFunc {
+		return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) error {
+			info, ok := connect.CallInfoForServerContext(ctx)
+			if !ok {
+				return connectx.ConnectError(ctx, connectx.InternalFailure().WithReason("missing request metadata"))
+			}
+			ctx, err := a.authenticate(ctx, spec.Procedure, info.RequestHeader())
+			if err != nil {
+				return err
+			}
+			return next(ctx, spec, stream)
 		}
-		return next(ctx, req)
 	}
 }
 
-func (i *authInterceptor) WrapStreamingClient(next connect.StreamingClientFunc) connect.StreamingClientFunc {
-	return next
-}
-
-func (i *authInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc) connect.StreamingHandlerFunc {
-	return func(ctx context.Context, conn connect.StreamingHandlerConn) error {
-		ctx, err := i.authenticate(ctx, conn.Spec().Procedure, conn.RequestHeader())
-		if err != nil {
-			return err
-		}
-		return next(ctx, conn)
-	}
-}
-
-func (i *authInterceptor) authenticate(
+func (i *authenticator) authenticate(
 	ctx context.Context,
 	procedure string,
-	header http.Header,
+	header *connect.Header,
 ) (context.Context, error) {
 	policy := i.policy[procedure]
 
@@ -150,7 +139,7 @@ func (i *authInterceptor) authenticate(
 }
 
 // resolve identifies the caller. No credentials yields an empty Principal and no error.
-func (i *authInterceptor) resolve(ctx context.Context, header http.Header) (Principal, *connectx.Error) {
+func (i *authenticator) resolve(ctx context.Context, header *connect.Header) (Principal, *connectx.Error) {
 	if bearer, ok := bearerToken(header); ok {
 		if i.serviceSecret == "" || subtle.ConstantTimeCompare([]byte(bearer), []byte(i.serviceSecret)) != 1 {
 			return Principal{}, connectx.Unauthorized().WithReason("invalid service credentials")
@@ -177,7 +166,7 @@ func (i *authInterceptor) resolve(ctx context.Context, header http.Header) (Prin
 	return Principal{UserID: userID, Service: false}, nil
 }
 
-func bearerToken(h http.Header) (string, bool) {
+func bearerToken(h *connect.Header) (string, bool) {
 	const prefix = "Bearer "
 	v := h.Get("Authorization")
 	if len(v) <= len(prefix) || !strings.EqualFold(v[:len(prefix)], prefix) {
@@ -187,8 +176,8 @@ func bearerToken(h http.Header) (string, bool) {
 }
 
 // SessionTokenFromHeader returns the raw session token from the request's Cookie header.
-func SessionTokenFromHeader(h http.Header) (string, *connectx.Error) {
-	req := http.Request{Header: h}
+func SessionTokenFromHeader(h *connect.Header) (string, *connectx.Error) {
+	req := http.Request{Header: http.Header{"Cookie": h.Values("Cookie")}}
 	cookie, err := req.Cookie(SessionCookieName)
 	if err != nil || cookie.Value == "" {
 		return "", connectx.Unauthorized().WithReason("authentication required").WithDebug("missing session cookie")

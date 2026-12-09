@@ -27,6 +27,7 @@
 				"jetpack-io.devbox",
 				"mkhl.direnv",
 				"task.vscode-task",
+				"jnoortheen.nix-ide",
 				// Go
 				"golang.go",
 				// TypeScript / JS

@@ -19,9 +19,11 @@
     "protobuf@35.1",
     "protoc-gen-go@1.36.12",
     "protoc-go-inject-tag@1.4.0",
-    "protoc-gen-connect-go@1.21.0",
-    "protoc-gen-es@2.12.0",
     "buf@1.73.0",
+    // newer than nixpkgs: built from the local flake in nix/
+    "path:./nix#protoc-gen-connect-go",
+    "path:./nix#protoc-gen-es",
+    "path:./nix#protoforge",
     // other tools
     "pgformatter@5.10",
     "openapi-generator-cli@7.26.0",

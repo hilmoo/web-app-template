@@ -27,6 +27,7 @@
     "docker-compose",
     "devcontainer",
     "github-actions",
+    "nix",
     "custom.regex"
   ],
   "postUpdateOptions": ["gomodTidy", "pnpmDedupe"],
@@ -76,7 +77,9 @@
       "customType": "regex",
       "description": "oxlint / oxfmt / tsgolint versions pinned in the CI workflow (keep in sync with devbox.jsonc)",
       "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
-      "matchStrings": ["(?:pnpm dlx|--package) (?<depName>oxlint-tsgolint|oxlint|oxfmt)@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "matchStrings": [
+        "(?:pnpm dlx|--package) (?<depName>oxlint-tsgolint|oxlint|oxfmt)@(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
       "datasourceTemplate": "npm"
     },
     {
@@ -89,11 +92,12 @@
     },
     {
       "customType": "regex",
-      "description": "protoforge release pinned in post-create.sh",
-      "managerFilePatterns": ["/(^|/)\\.devcontainer/post-create\\.sh$/"],
-      "matchStrings": ["PROTOFORGE_VERSION=(?<currentValue>\\d+\\.\\d+\\.\\d+)\\s"],
-      "depNameTemplate": "hilmoo/protoforge",
-      "datasourceTemplate": "github-releases"
+      "description": "Tool versions in the local flake, annotated with `# renovate: datasource=... depName=...` (src/vendor hashes must be refreshed by hand after a bump)",
+      "managerFilePatterns": ["/^nix/flake\\.nix$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*version = \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\";"
+      ],
+      "extractVersionTemplate": "^v(?<version>.*)$"
     },
     {
       "customType": "regex",
@@ -159,6 +163,8 @@
         "protobuf",
         "buf",
         "/^buf/",
+        "connectrpc/connect-go",
+        "bufbuild/protobuf-es",
         "/^protoc-/",
         "/^@bufbuild\\//",
         "/^@connectrpc\\//",

@@ -9,7 +9,7 @@ import (
 	"web-app-template-core/internal/x/connectx"
 	"web-app-template-core/internal/x/validx"
 
-	"connectrpc.com/connect"
+	"connectrpc.com/connect/v2"
 )
 
 type connectHandler struct {
@@ -138,17 +138,17 @@ func (h *connectHandler) AuthUpdateMe(
 	return &servicesv1.AuthUpdateMeResponse{Data: toProtoMeUser(user)}, nil
 }
 
-func handlerCallInfo(ctx context.Context) (connect.CallInfo, *connectx.Error) {
-	callInfo, ok := connect.CallInfoForHandlerContext(ctx)
+func handlerCallInfo(ctx context.Context) (*connect.CallInfo, *connectx.Error) {
+	callInfo, ok := connect.CallInfoForServerContext(ctx)
 	if !ok {
 		return nil, connectx.InternalFailure().WithReason("missing request metadata")
 	}
 	return callInfo, nil
 }
 
-func sessionMeta(callInfo connect.CallInfo) SessionMeta {
+func sessionMeta(callInfo *connect.CallInfo) SessionMeta {
 	return SessionMeta{
-		IPAddress: peerIP(callInfo.Peer().Addr),
+		IPAddress: peerIP(callInfo.PeerAddr),
 		UserAgent: strPtr(callInfo.RequestHeader().Get("User-Agent")),
 	}
 }

@@ -5,6 +5,8 @@ import (
 	"net/http"
 
 	"web-app-template-core/internal/helper"
+
+	"connectrpc.com/connect/v2"
 )
 
 func peerIP(addr string) *string {
@@ -25,7 +27,7 @@ func strPtr(s string) *string {
 	return &s
 }
 
-func setSessionCookie(h http.Header, token string, isProd bool) {
+func setSessionCookie(h *connect.Header, token string, isProd bool) {
 	h.Add("Set-Cookie", (&http.Cookie{ //nolint:gosec // we want to set the cookie
 		Name:     helper.SessionCookieName,
 		Value:    token,
@@ -37,7 +39,7 @@ func setSessionCookie(h http.Header, token string, isProd bool) {
 	}).String())
 }
 
-func clearSessionCookie(h http.Header, isProd bool) {
+func clearSessionCookie(h *connect.Header, isProd bool) {
 	h.Add("Set-Cookie", (&http.Cookie{ //nolint:gosec // we want to clear the cookie
 		Name:     helper.SessionCookieName,
 		Value:    "",

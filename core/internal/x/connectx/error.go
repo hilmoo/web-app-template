@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"maps"
 
-	"connectrpc.com/connect"
+	"connectrpc.com/connect/v2"
 )
 
 // Error is an RPC failure with a client-facing Reason and log-only Debug and Cause. The With*

@@ -46,7 +46,7 @@ type CommonErrorError500 struct {
 	Message *string `protobuf:"bytes,418054152,opt,name=message,proto3,oneof" json:"message,omitempty" validate:"omitempty"`
 	// An optional machine-readable error code for programmatic handling
 	// @gotags: validate:"required"
-	Code int32 `protobuf:"varint,3059181,opt,name=code,proto3" json:"code,omitempty" validate:"required"`
+	Code *int32 `protobuf:"varint,3059181,opt,name=code,proto3,oneof" json:"code,omitempty" validate:"required"`
 	// Optional additional details about the error, such as missing resources or validation errors
 	// @gotags: validate:"omitempty"
 	Details       map[string]string `protobuf:"bytes,483979844,rep,name=details,proto3" json:"details,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value" validate:"omitempty"`
@@ -113,8 +113,8 @@ func (x *CommonErrorError500) GetMessage() string {
 }
 
 func (x *CommonErrorError500) GetCode() int32 {
-	if x != nil {
-		return x.Code
+	if x != nil && x.Code != nil {
+		return *x.Code
 	}
 	return 0
 }
@@ -130,19 +130,20 @@ var File_models_v1_common_error_error500_proto protoreflect.FileDescriptor
 
 const file_models_v1_common_error_error500_proto_rawDesc = "" +
 	"\n" +
-	"%models/v1/common_error_error500.proto\x12\tmodels.v1\"\xab\x02\n" +
+	"%models/v1/common_error_error500.proto\x12\tmodels.v1\"\xb9\x02\n" +
 	"\x13CommonErrorError500\x12\x0f\n" +
 	"\x02id\x18\x9b\x1a \x01(\tR\x02id\x12\x1a\n" +
 	"\x06reason\x18\xbd\xdb\xe9\xbd\x01 \x01(\tR\x06reason\x12\x1a\n" +
 	"\x06status\x18\x8f\xe0ȩ\x01 \x01(\tR\x06status\x12!\n" +
-	"\amessage\x18\x88\x80\xac\xc7\x01 \x01(\tH\x00R\amessage\x88\x01\x01\x12\x15\n" +
-	"\x04code\x18\xedۺ\x01 \x01(\x05R\x04code\x12I\n" +
+	"\amessage\x18\x88\x80\xac\xc7\x01 \x01(\tH\x00R\amessage\x88\x01\x01\x12\x1a\n" +
+	"\x04code\x18\xedۺ\x01 \x01(\x05H\x01R\x04code\x88\x01\x01\x12I\n" +
 	"\adetails\x18\xc4\xe4\xe3\xe6\x01 \x03(\v2+.models.v1.CommonErrorError500.DetailsEntryR\adetails\x1a:\n" +
 	"\fDetailsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\n" +
 	"\n" +
-	"\b_messageB\x1aZ\x18proto/models/v1;modelsv1b\x06proto3"
+	"\b_messageB\a\n" +
+	"\x05_codeB\x1aZ\x18proto/models/v1;modelsv1b\x06proto3"
 
 var (
 	file_models_v1_common_error_error500_proto_rawDescOnce sync.Once

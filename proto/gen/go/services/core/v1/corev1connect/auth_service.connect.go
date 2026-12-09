@@ -14,46 +14,73 @@
 package corev1connect
 
 import (
-	connect "connectrpc.com/connect"
+	connect "connectrpc.com/connect/v2"
 	context "context"
-	errors "errors"
-	http "net/http"
 	v1 "proto/services/core/v1"
-	strings "strings"
+	sync "sync"
 )
-
-// This is a compile-time assertion to ensure that this generated file and the connect package are
-// compatible. If you get a compiler error that this constant is not defined, this code was
-// generated with a version of connect newer than the one compiled into your binary. You can fix the
-// problem by either regenerating this code with an older version of connect or updating the connect
-// version compiled into your binary.
-const _ = connect.IsAtLeastVersion1_13_0
 
 const (
 	// AuthServiceName is the fully-qualified name of the AuthService service.
 	AuthServiceName = "services.core.v1.AuthService"
 )
 
-// These constants are the fully-qualified names of the RPCs defined in this package. They're
-// exposed at runtime as Spec.Procedure and as the final two segments of the HTTP route.
+// These constants are the procedure names of the RPCs defined in this package. They're exposed at
+// runtime as Spec.Procedure and as the final two segments of the HTTP route.
 //
 // Note that these are different from the fully-qualified method names used by
 // google.golang.org/protobuf/reflect/protoreflect. To convert from these constants to
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// AuthServiceAuthLoginProcedure is the fully-qualified name of the AuthService's AuthLogin RPC.
+	// AuthServiceAuthLoginProcedure is the procedure name of the AuthService's AuthLogin RPC.
 	AuthServiceAuthLoginProcedure = "/services.core.v1.AuthService/AuthLogin"
-	// AuthServiceAuthLogoutProcedure is the fully-qualified name of the AuthService's AuthLogout RPC.
+	// AuthServiceAuthLogoutProcedure is the procedure name of the AuthService's AuthLogout RPC.
 	AuthServiceAuthLogoutProcedure = "/services.core.v1.AuthService/AuthLogout"
-	// AuthServiceAuthMeProcedure is the fully-qualified name of the AuthService's AuthMe RPC.
+	// AuthServiceAuthMeProcedure is the procedure name of the AuthService's AuthMe RPC.
 	AuthServiceAuthMeProcedure = "/services.core.v1.AuthService/AuthMe"
-	// AuthServiceAuthRegisterProcedure is the fully-qualified name of the AuthService's AuthRegister
-	// RPC.
+	// AuthServiceAuthRegisterProcedure is the procedure name of the AuthService's AuthRegister RPC.
 	AuthServiceAuthRegisterProcedure = "/services.core.v1.AuthService/AuthRegister"
-	// AuthServiceAuthUpdateMeProcedure is the fully-qualified name of the AuthService's AuthUpdateMe
-	// RPC.
+	// AuthServiceAuthUpdateMeProcedure is the procedure name of the AuthService's AuthUpdateMe RPC.
 	AuthServiceAuthUpdateMeProcedure = "/services.core.v1.AuthService/AuthUpdateMe"
+)
+
+var (
+	authServiceAuthLoginSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_services_core_v1_auth_service_proto.Services().ByName("AuthService").Methods().ByName("AuthLogin"),
+			Procedure:  AuthServiceAuthLoginProcedure,
+		}
+	})
+	authServiceAuthLogoutSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_services_core_v1_auth_service_proto.Services().ByName("AuthService").Methods().ByName("AuthLogout"),
+			Procedure:  AuthServiceAuthLogoutProcedure,
+		}
+	})
+	authServiceAuthMeSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_services_core_v1_auth_service_proto.Services().ByName("AuthService").Methods().ByName("AuthMe"),
+			Procedure:  AuthServiceAuthMeProcedure,
+		}
+	})
+	authServiceAuthRegisterSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_services_core_v1_auth_service_proto.Services().ByName("AuthService").Methods().ByName("AuthRegister"),
+			Procedure:  AuthServiceAuthRegisterProcedure,
+		}
+	})
+	authServiceAuthUpdateMeSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_services_core_v1_auth_service_proto.Services().ByName("AuthService").Methods().ByName("AuthUpdateMe"),
+			Procedure:  AuthServiceAuthUpdateMeProcedure,
+		}
+	})
 )
 
 // AuthServiceClient is a client for the services.core.v1.AuthService service.
@@ -65,102 +92,10 @@ type AuthServiceClient interface {
 	AuthUpdateMe(context.Context, *v1.AuthUpdateMeRequest) (*v1.AuthUpdateMeResponse, error)
 }
 
-// NewAuthServiceClient constructs a client for the services.core.v1.AuthService service. By
-// default, it uses the Connect protocol with the binary Protobuf Codec, asks for gzipped responses,
-// and sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the
-// connect.WithGRPC() or connect.WithGRPCWeb() options.
-//
-// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
-// http://api.acme.com or https://acme.com/grpc).
-func NewAuthServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) AuthServiceClient {
-	baseURL = strings.TrimRight(baseURL, "/")
-	authServiceMethods := v1.File_services_core_v1_auth_service_proto.Services().ByName("AuthService").Methods()
-	return &authServiceClient{
-		authLogin: connect.NewClient[v1.AuthLoginRequest, v1.AuthLoginResponse](
-			httpClient,
-			baseURL+AuthServiceAuthLoginProcedure,
-			connect.WithSchema(authServiceMethods.ByName("AuthLogin")),
-			connect.WithClientOptions(opts...),
-		),
-		authLogout: connect.NewClient[v1.AuthLogoutRequest, v1.AuthLogoutResponse](
-			httpClient,
-			baseURL+AuthServiceAuthLogoutProcedure,
-			connect.WithSchema(authServiceMethods.ByName("AuthLogout")),
-			connect.WithClientOptions(opts...),
-		),
-		authMe: connect.NewClient[v1.AuthMeRequest, v1.AuthMeResponse](
-			httpClient,
-			baseURL+AuthServiceAuthMeProcedure,
-			connect.WithSchema(authServiceMethods.ByName("AuthMe")),
-			connect.WithClientOptions(opts...),
-		),
-		authRegister: connect.NewClient[v1.AuthRegisterRequest, v1.AuthRegisterResponse](
-			httpClient,
-			baseURL+AuthServiceAuthRegisterProcedure,
-			connect.WithSchema(authServiceMethods.ByName("AuthRegister")),
-			connect.WithClientOptions(opts...),
-		),
-		authUpdateMe: connect.NewClient[v1.AuthUpdateMeRequest, v1.AuthUpdateMeResponse](
-			httpClient,
-			baseURL+AuthServiceAuthUpdateMeProcedure,
-			connect.WithSchema(authServiceMethods.ByName("AuthUpdateMe")),
-			connect.WithClientOptions(opts...),
-		),
-	}
-}
-
-// authServiceClient implements AuthServiceClient.
-type authServiceClient struct {
-	authLogin    *connect.Client[v1.AuthLoginRequest, v1.AuthLoginResponse]
-	authLogout   *connect.Client[v1.AuthLogoutRequest, v1.AuthLogoutResponse]
-	authMe       *connect.Client[v1.AuthMeRequest, v1.AuthMeResponse]
-	authRegister *connect.Client[v1.AuthRegisterRequest, v1.AuthRegisterResponse]
-	authUpdateMe *connect.Client[v1.AuthUpdateMeRequest, v1.AuthUpdateMeResponse]
-}
-
-// AuthLogin calls services.core.v1.AuthService.AuthLogin.
-func (c *authServiceClient) AuthLogin(ctx context.Context, req *v1.AuthLoginRequest) (*v1.AuthLoginResponse, error) {
-	response, err := c.authLogin.CallUnary(ctx, connect.NewRequest(req))
-	if response != nil {
-		return response.Msg, err
-	}
-	return nil, err
-}
-
-// AuthLogout calls services.core.v1.AuthService.AuthLogout.
-func (c *authServiceClient) AuthLogout(ctx context.Context, req *v1.AuthLogoutRequest) (*v1.AuthLogoutResponse, error) {
-	response, err := c.authLogout.CallUnary(ctx, connect.NewRequest(req))
-	if response != nil {
-		return response.Msg, err
-	}
-	return nil, err
-}
-
-// AuthMe calls services.core.v1.AuthService.AuthMe.
-func (c *authServiceClient) AuthMe(ctx context.Context, req *v1.AuthMeRequest) (*v1.AuthMeResponse, error) {
-	response, err := c.authMe.CallUnary(ctx, connect.NewRequest(req))
-	if response != nil {
-		return response.Msg, err
-	}
-	return nil, err
-}
-
-// AuthRegister calls services.core.v1.AuthService.AuthRegister.
-func (c *authServiceClient) AuthRegister(ctx context.Context, req *v1.AuthRegisterRequest) (*v1.AuthRegisterResponse, error) {
-	response, err := c.authRegister.CallUnary(ctx, connect.NewRequest(req))
-	if response != nil {
-		return response.Msg, err
-	}
-	return nil, err
-}
-
-// AuthUpdateMe calls services.core.v1.AuthService.AuthUpdateMe.
-func (c *authServiceClient) AuthUpdateMe(ctx context.Context, req *v1.AuthUpdateMeRequest) (*v1.AuthUpdateMeResponse, error) {
-	response, err := c.authUpdateMe.CallUnary(ctx, connect.NewRequest(req))
-	if response != nil {
-		return response.Msg, err
-	}
-	return nil, err
+// NewAuthServiceClient constructs a client for the services.core.v1.AuthService service. Multiple
+// service clients may share a single connect.Client.
+func NewAuthServiceClient(client *connect.Client) AuthServiceClient {
+	return &authServiceClient{client: client}
 }
 
 // AuthServiceHandler is an implementation of the services.core.v1.AuthService service.
@@ -172,80 +107,144 @@ type AuthServiceHandler interface {
 	AuthUpdateMe(context.Context, *v1.AuthUpdateMeRequest) (*v1.AuthUpdateMeResponse, error)
 }
 
-// NewAuthServiceHandler builds an HTTP handler from the service implementation. It returns the path
-// on which to mount the handler and the handler itself.
-//
-// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
-// and JSON codecs. They also support gzip compression.
-func NewAuthServiceHandler(svc AuthServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
-	authServiceMethods := v1.File_services_core_v1_auth_service_proto.Services().ByName("AuthService").Methods()
-	authServiceAuthLoginHandler := connect.NewUnaryHandlerSimple(
-		AuthServiceAuthLoginProcedure,
-		svc.AuthLogin,
-		connect.WithSchema(authServiceMethods.ByName("AuthLogin")),
-		connect.WithHandlerOptions(opts...),
+// RegisterAuthServiceHandler registers svc as the services.core.v1.AuthService implementation on
+// server.
+func RegisterAuthServiceHandler(server *connect.Server, svc AuthServiceHandler) {
+	adapter := authServiceHandler{svc: svc}
+	server.Register(
+		connect.Method{Spec: authServiceAuthLoginSpec(), Handler: adapter.authLogin},
+		connect.Method{Spec: authServiceAuthLogoutSpec(), Handler: adapter.authLogout},
+		connect.Method{Spec: authServiceAuthMeSpec(), Handler: adapter.authMe},
+		connect.Method{Spec: authServiceAuthRegisterSpec(), Handler: adapter.authRegister},
+		connect.Method{Spec: authServiceAuthUpdateMeSpec(), Handler: adapter.authUpdateMe},
 	)
-	authServiceAuthLogoutHandler := connect.NewUnaryHandlerSimple(
-		AuthServiceAuthLogoutProcedure,
-		svc.AuthLogout,
-		connect.WithSchema(authServiceMethods.ByName("AuthLogout")),
-		connect.WithHandlerOptions(opts...),
-	)
-	authServiceAuthMeHandler := connect.NewUnaryHandlerSimple(
-		AuthServiceAuthMeProcedure,
-		svc.AuthMe,
-		connect.WithSchema(authServiceMethods.ByName("AuthMe")),
-		connect.WithHandlerOptions(opts...),
-	)
-	authServiceAuthRegisterHandler := connect.NewUnaryHandlerSimple(
-		AuthServiceAuthRegisterProcedure,
-		svc.AuthRegister,
-		connect.WithSchema(authServiceMethods.ByName("AuthRegister")),
-		connect.WithHandlerOptions(opts...),
-	)
-	authServiceAuthUpdateMeHandler := connect.NewUnaryHandlerSimple(
-		AuthServiceAuthUpdateMeProcedure,
-		svc.AuthUpdateMe,
-		connect.WithSchema(authServiceMethods.ByName("AuthUpdateMe")),
-		connect.WithHandlerOptions(opts...),
-	)
-	return "/services.core.v1.AuthService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case AuthServiceAuthLoginProcedure:
-			authServiceAuthLoginHandler.ServeHTTP(w, r)
-		case AuthServiceAuthLogoutProcedure:
-			authServiceAuthLogoutHandler.ServeHTTP(w, r)
-		case AuthServiceAuthMeProcedure:
-			authServiceAuthMeHandler.ServeHTTP(w, r)
-		case AuthServiceAuthRegisterProcedure:
-			authServiceAuthRegisterHandler.ServeHTTP(w, r)
-		case AuthServiceAuthUpdateMeProcedure:
-			authServiceAuthUpdateMeHandler.ServeHTTP(w, r)
-		default:
-			http.NotFound(w, r)
-		}
-	})
 }
 
 // UnimplementedAuthServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAuthServiceHandler struct{}
 
 func (UnimplementedAuthServiceHandler) AuthLogin(context.Context, *v1.AuthLoginRequest) (*v1.AuthLoginResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("services.core.v1.AuthService.AuthLogin is not implemented"))
+	return nil, connect.NewError(connect.CodeUnimplemented, "services.core.v1.AuthService.AuthLogin is not implemented")
 }
 
 func (UnimplementedAuthServiceHandler) AuthLogout(context.Context, *v1.AuthLogoutRequest) (*v1.AuthLogoutResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("services.core.v1.AuthService.AuthLogout is not implemented"))
+	return nil, connect.NewError(connect.CodeUnimplemented, "services.core.v1.AuthService.AuthLogout is not implemented")
 }
 
 func (UnimplementedAuthServiceHandler) AuthMe(context.Context, *v1.AuthMeRequest) (*v1.AuthMeResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("services.core.v1.AuthService.AuthMe is not implemented"))
+	return nil, connect.NewError(connect.CodeUnimplemented, "services.core.v1.AuthService.AuthMe is not implemented")
 }
 
 func (UnimplementedAuthServiceHandler) AuthRegister(context.Context, *v1.AuthRegisterRequest) (*v1.AuthRegisterResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("services.core.v1.AuthService.AuthRegister is not implemented"))
+	return nil, connect.NewError(connect.CodeUnimplemented, "services.core.v1.AuthService.AuthRegister is not implemented")
 }
 
 func (UnimplementedAuthServiceHandler) AuthUpdateMe(context.Context, *v1.AuthUpdateMeRequest) (*v1.AuthUpdateMeResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("services.core.v1.AuthService.AuthUpdateMe is not implemented"))
+	return nil, connect.NewError(connect.CodeUnimplemented, "services.core.v1.AuthService.AuthUpdateMe is not implemented")
+}
+
+type authServiceClient struct {
+	client *connect.Client
+}
+
+func (c *authServiceClient) AuthLogin(ctx context.Context, req *v1.AuthLoginRequest) (*v1.AuthLoginResponse, error) {
+	var res v1.AuthLoginResponse
+	if err := c.client.CallUnary(ctx, authServiceAuthLoginSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) AuthLogout(ctx context.Context, req *v1.AuthLogoutRequest) (*v1.AuthLogoutResponse, error) {
+	var res v1.AuthLogoutResponse
+	if err := c.client.CallUnary(ctx, authServiceAuthLogoutSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) AuthMe(ctx context.Context, req *v1.AuthMeRequest) (*v1.AuthMeResponse, error) {
+	var res v1.AuthMeResponse
+	if err := c.client.CallUnary(ctx, authServiceAuthMeSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) AuthRegister(ctx context.Context, req *v1.AuthRegisterRequest) (*v1.AuthRegisterResponse, error) {
+	var res v1.AuthRegisterResponse
+	if err := c.client.CallUnary(ctx, authServiceAuthRegisterSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) AuthUpdateMe(ctx context.Context, req *v1.AuthUpdateMeRequest) (*v1.AuthUpdateMeResponse, error) {
+	var res v1.AuthUpdateMeResponse
+	if err := c.client.CallUnary(ctx, authServiceAuthUpdateMeSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+type authServiceHandler struct{ svc AuthServiceHandler }
+
+func (h authServiceHandler) authLogin(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AuthLoginRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AuthLogin(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) authLogout(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AuthLogoutRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AuthLogout(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) authMe(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AuthMeRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AuthMe(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) authRegister(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AuthRegisterRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AuthRegister(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) authUpdateMe(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AuthUpdateMeRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AuthUpdateMe(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
 }

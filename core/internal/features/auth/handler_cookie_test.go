@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"web-app-template-core/internal/helper"
+
+	"connectrpc.com/connect/v2"
 )
 
 func TestPeerIP(t *testing.T) {
@@ -47,10 +49,10 @@ func TestSetSessionCookie(t *testing.T) {
 	t.Parallel()
 
 	for _, isProd := range []bool{false, true} {
-		h := http.Header{}
-		setSessionCookie(h, "token", isProd)
+		h := connect.Header{}
+		setSessionCookie(&h, "token", isProd)
 
-		cookies := (&http.Response{Header: h}).Cookies()
+		cookies := (&http.Response{Header: http.Header{"Set-Cookie": h.Values("Set-Cookie")}}).Cookies()
 		if len(cookies) != 1 {
 			t.Fatalf("got %d cookies, want 1", len(cookies))
 		}

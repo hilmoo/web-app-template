@@ -5,7 +5,8 @@ import (
 	"log/slog"
 	"sync"
 
-	"connectrpc.com/connect"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connectproto"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 )
 
@@ -38,11 +39,11 @@ func ConnectError(ctx context.Context, err *Error) error {
 	}
 	addLogAttrs(ctx, slog.Group("error", args...))
 
-	cerr := connect.NewError(err.Code, err)
+	cerr := connect.NewError(err.Code, err.Error()).WithCause(err)
 
 	info := &errdetails.ErrorInfo{Reason: err.Reason, Domain: "", Metadata: nil}
-	if d, dErr := connect.NewErrorDetail(info); dErr == nil {
-		cerr.AddDetail(d)
+	if d, dErr := connectproto.NewErrorDetail(info); dErr == nil {
+		cerr = cerr.WithDetail(d)
 	}
 
 	if len(err.Details) > 0 {
@@ -55,8 +56,8 @@ func ConnectError(ctx context.Context, err *Error) error {
 				LocalizedMessage: nil,
 			})
 		}
-		if d, dErr := connect.NewErrorDetail(&badReq); dErr == nil {
-			cerr.AddDetail(d)
+		if d, dErr := connectproto.NewErrorDetail(&badReq); dErr == nil {
+			cerr = cerr.WithDetail(d)
 		}
 	}
 

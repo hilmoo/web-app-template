@@ -2,7 +2,7 @@ package app
 
 import (
 	"context"
-	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -13,8 +13,9 @@ import (
 	"web-app-template-core/internal/helper"
 	"web-app-template-core/internal/x/connectx"
 
-	"connectrpc.com/connect"
-	"connectrpc.com/grpcreflect"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+	"connectrpc.com/grpcreflect/v2"
 )
 
 func Handler(arg helper.HandlerParams) http.Handler {
@@ -45,45 +46,57 @@ func RegisterConnect(handleArg helper.HandlerParams, mux *http.ServeMux) []strin
 		IsProd:   handleArg.Config.IsProd,
 	})
 
-	opts := []connect.HandlerOption{
-		connect.WithInterceptors(
-			connectx.ConnectLogger(handleArg.Logger),
-			helper.NewAuthInterceptor(
-				handleArg,
-				authBundle.Svc,
-				auth.Access,
-				AccessInternalOnly,
-			),
-		),
-	}
+	var interceptors []connect.ServerInterceptor
 	if handleArg.Config.IsProd {
-		opts = append(
-			opts,
-			connect.WithRecover(func(ctx context.Context, spec connect.Spec, _ http.Header, panicValue any) error {
-				handleArg.Logger.ErrorContext(
-					ctx,
-					"connect handler panic",
-					"procedure",
-					spec.Procedure,
-					"panic",
-					panicValue,
-				)
-				return connect.NewError(connect.CodeInternal, errors.New("internal error"))
-			}),
-		)
+		interceptors = append(interceptors, recoverInterceptor(handleArg.Logger))
 	}
+	interceptors = append(
+		interceptors,
+		connectx.ConnectLogger(handleArg.Logger),
+		helper.NewAuthInterceptor(
+			handleArg,
+			authBundle.Svc,
+			auth.Access,
+			AccessInternalOnly,
+		),
+	)
 
-	var serviceNames []string
-	register := func(path string, h http.Handler) {
-		mux.Handle(path, h)
-		serviceNames = append(serviceNames, strings.Trim(path, "/"))
+	server := connect.NewServer(interceptors...)
+	corev1connect.RegisterAuthServiceHandler(server, authBundle.Handler)
+	grpcreflect.Register(server)
+	connecthttp.Mount(mux, server)
+
+	return serviceNames(server)
+}
+
+func serviceNames(server *connect.Server) []string {
+	seen := map[string]bool{}
+	var names []string
+	for spec := range server.Specs() {
+		service, _, _ := strings.Cut(strings.TrimPrefix(spec.Procedure, "/"), "/")
+		if !seen[service] {
+			seen[service] = true
+			names = append(names, service)
+		}
 	}
+	return names
+}
 
-	register(corev1connect.NewAuthServiceHandler(authBundle.Handler, opts...))
-
-	reflector := grpcreflect.NewStaticReflector(serviceNames...)
-	mux.Handle(grpcreflect.NewHandlerV1(reflector))
-	mux.Handle(grpcreflect.NewHandlerV1Alpha(reflector))
-
-	return serviceNames
+func recoverInterceptor(logger *slog.Logger) connect.ServerInterceptor {
+	return func(next connect.ServerFunc) connect.ServerFunc {
+		return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) (err error) {
+			defer func() {
+				panicValue := recover()
+				if panicValue == nil {
+					return
+				}
+				if panicValue == http.ErrAbortHandler { //nolint:errorlint // sentinel panic value, not an error chain
+					panic(panicValue)
+				}
+				logger.ErrorContext(ctx, "connect handler panic", "procedure", spec.Procedure, "panic", panicValue)
+				err = connect.NewError(connect.CodeInternal, "internal error")
+			}()
+			return next(ctx, spec, stream)
+		}
+	}
 }
