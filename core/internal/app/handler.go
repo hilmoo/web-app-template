@@ -11,10 +11,10 @@ import (
 	"web-app-template-core/internal/features/auth"
 	"web-app-template-core/internal/features/health"
 	"web-app-template-core/internal/helper"
+	"web-app-template-core/internal/x/connectx"
 
 	"connectrpc.com/connect"
 	"connectrpc.com/grpcreflect"
-	mlog "github.com/hilmoo/gomox/transport/middleware/log"
 )
 
 func Handler(arg helper.HandlerParams) http.Handler {
@@ -47,7 +47,7 @@ func RegisterConnect(handleArg helper.HandlerParams, mux *http.ServeMux) []strin
 
 	opts := []connect.HandlerOption{
 		connect.WithInterceptors(
-			mlog.ConnectLogger(handleArg.Logger),
+			connectx.ConnectLogger(handleArg.Logger),
 			helper.NewAuthInterceptor(
 				handleArg,
 				authBundle.Svc,

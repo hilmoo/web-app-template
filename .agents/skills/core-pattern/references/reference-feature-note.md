@@ -88,14 +88,13 @@ import (
 	"context"
 	"errors"
 
-	errort "github.com/hilmoo/gomox/transport/error"
 	"github.com/ory/herodot"
 )
 
 var ErrNoteNotFound = errors.New("note not found")
 
 func toConnectError(ctx context.Context, err error) error {
-	return errort.ConnectError(ctx, toAppError(err))
+	return connectx.ConnectError(ctx, toAppError(err))
 }
 
 func toAppError(err error) *herodot.DefaultError {
@@ -270,20 +269,18 @@ import (
 	"web-app-template-core/internal/helper"
 	"web-app-template-core/internal/x/typex"
 
-	errort "github.com/hilmoo/gomox/transport/error"
-	"github.com/hilmoo/gomox/transport/validation"
 )
 
 type connectHandler struct {
 	servicesv1connect.UnimplementedNoteServiceHandler
 
 	svc      Service
-	validate *validation.Vld
+	validate *validx.Validator
 }
 
 var _ servicesv1connect.NoteServiceHandler = (*connectHandler)(nil)
 
-func NewHandler(svc Service, validate *validation.Vld) servicesv1connect.NoteServiceHandler {
+func NewHandler(svc Service, validate *validx.Validator) servicesv1connect.NoteServiceHandler {
 	return &connectHandler{svc: svc, validate: validate}
 }
 
@@ -293,10 +290,10 @@ func (h *connectHandler) NoteCreate(
 ) (*servicesv1.NoteCreateResponse, error) {
 	userID, errH := helper.UserIDFromContext(ctx)
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 	if errH = h.validate.ValidatePayload(req); errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 
 	n, err := h.svc.Create(ctx, userID, CreateInput{Title: req.GetTitle(), Body: req.GetBody()})
@@ -312,11 +309,11 @@ func (h *connectHandler) NoteGet(
 ) (*servicesv1.NoteGetResponse, error) {
 	userID, errH := helper.UserIDFromContext(ctx)
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 	id, errH := helper.StrToUUIDHTTP(req.GetNoteId())
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 
 	n, err := h.svc.Get(ctx, userID, id)
@@ -332,7 +329,7 @@ func (h *connectHandler) NoteList(
 ) (*servicesv1.NoteListResponse, error) {
 	userID, errH := helper.UserIDFromContext(ctx)
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 
 	notes, err := h.svc.List(ctx, userID)
@@ -348,11 +345,11 @@ func (h *connectHandler) NoteDelete(
 ) (*servicesv1.NoteDeleteResponse, error) {
 	userID, errH := helper.UserIDFromContext(ctx)
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 	id, errH := helper.StrToUUIDHTTP(req.GetNoteId())
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 
 	if err := h.svc.Delete(ctx, userID, id); err != nil {
@@ -379,13 +376,12 @@ package note
 import (
 	"proto/services/v1/servicesv1connect"
 
-	"github.com/hilmoo/gomox/transport/validation"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Deps struct {
 	Pool     *pgxpool.Pool
-	Validate *validation.Vld
+	Validate *validx.Validator
 }
 
 func Provide(d Deps) servicesv1connect.NoteServiceHandler {

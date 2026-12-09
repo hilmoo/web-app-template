@@ -8,8 +8,7 @@ import (
 	"web-app-template-core/internal/config"
 	db "web-app-template-core/internal/db/sqlc"
 	"web-app-template-core/internal/helper"
-
-	"github.com/hilmoo/gomox/transport/validation"
+	"web-app-template-core/internal/x/validx"
 )
 
 func setupDependencies(
@@ -23,7 +22,7 @@ func setupDependencies(
 	}
 
 	deps := &helper.HandlerParams{
-		Validate: validation.InitValidation(),
+		Validate: validx.NewValidator(),
 		Pool:     dbPool,
 		Queries:  db.New(dbPool),
 		Config:   cfg,

@@ -15,10 +15,10 @@ follows the same layering, error flow, and wiring described here.
 |---|---|
 | Transport | Connect RPC (`connectrpc.com/connect`) on `net/http` ServeMux — generated from `proto/` |
 | API contract | `openapi/` → proto (`proto/registry/...`) → generated Go in `proto/services/v1`, `proto/models/v1` |
-| Validation | `validate:"..."` tags injected into proto structs; `*validation.Vld.ValidatePayload` (gomox) |
+| Validation | `validate:"..."` tags injected into proto structs; `*validx.Validator.ValidatePayload`  |
 | DB | Postgres via `pgx/v5` `*pgxpool.Pool`; queries via `sqlc` (`internal/db/sqlc`, package `db`) |
 | Schema | Migrations in `internal/db/migration/migrations` (authored from `migration/` with drizzle) |
-| Errors | Plain Go errors + feature sentinels → `*herodot.DefaultError` → `errort.ConnectError` |
+| Errors | Plain Go errors + feature sentinels → `*herodot.DefaultError` → `connectx.ConnectError` |
 | Logging | `*slog.Logger`; request/error logging is done once by the `mlog.ConnectLogger` interceptor |
 | Auth | `helper.NewAuthInterceptor` + per-procedure `helper.AccessPolicy` |
 
@@ -64,7 +64,7 @@ Connect request
    │
    ▼
 handler   ── validate proto (syntactic) → user from ctx → proto→input → svc → domain→proto
-   │          errors: syntactic → errort.ConnectError(ctx, errH); domain → toConnectError(ctx, err)
+   │          errors: syntactic → connectx.ConnectError(ctx, errH); domain → toConnectError(ctx, err)
    ▼
 service   ── semantic rules, ownership (→ NotFound), quotas; returns sentinels / wrapped errors
    │          knows nothing about proto, Connect, herodot
@@ -76,9 +76,9 @@ repository── sqlc calls, transactions (helper.WithTx), row → domain;
 
 | Layer | May import | Must NOT import |
 |---|---|---|
-| handler | service iface, proto, herodot, errort, helper | sqlc, pgx |
+| handler | service iface, proto, herodot, helper | sqlc, pgx |
 | service | repository iface, domain types, slog | proto, herodot, connect, sqlc |
-| repository | sqlc `db`, pgx, gomox `sqlx`, helper.WithTx | proto, herodot, connect |
+| repository | sqlc `db`, pgx, helper.WithTx | proto, herodot, connect |
 | feature ↔ feature | — | never import another feature; use consumer-side interfaces wired in `internal/app` |
 
 The import boundaries above are enforced by `depguard` in `core/.golangci.yml`, by file name:
@@ -113,7 +113,7 @@ the method might need later; do not "optimize" a pass-through away.
 - Services and repositories return plain `error`; only the handler turns errors into herodot/Connect errors.
 - Repositories map every sqlc error through `helper.MapDBError(err, "<feature>: <op>", notFound, conflict)`: `pgx.ErrNoRows` → feature sentinel, unique violation → conflict sentinel, else wrapped. No hand-rolled `ErrNoRows` / `ClassifyPgError` checks.
 - Ownership failure → `NotFound` (never leak existence).
-- Never log **and** return an error. The `ConnectLogger` interceptor logs every failed call once; `errort.ConnectError` attaches the herodot reason/debug to that log line.
+- Never log **and** return an error. The `ConnectLogger` interceptor logs every failed call once; `connectx.ConnectError` attaches the herodot reason/debug to that log line.
 - Handlers never use `errors.Is` — they call `toConnectError(ctx, err)` once.
 - Proto types stop at the handler; sqlc types stop at the repository. The domain struct is what flows between them.
 - Each feature declares its own `Deps` with only what it needs; `Provide()` is its single wiring point.

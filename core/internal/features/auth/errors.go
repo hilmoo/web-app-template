@@ -4,7 +4,8 @@ import (
 	"context"
 	"errors"
 
-	errort "github.com/hilmoo/gomox/transport/error"
+	"web-app-template-core/internal/x/connectx"
+
 	"github.com/ory/herodot"
 )
 
@@ -16,7 +17,7 @@ var (
 )
 
 func toConnectError(ctx context.Context, err error) error {
-	return errort.ConnectError(ctx, toAppError(err))
+	return connectx.ConnectError(ctx, toAppError(err))
 }
 
 func toAppError(err error) *herodot.DefaultError {

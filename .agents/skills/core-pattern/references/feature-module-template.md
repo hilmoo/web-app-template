@@ -301,20 +301,18 @@ import (
 	"web-app-template-core/internal/helper"
 	"web-app-template-core/internal/x/typex"
 
-	errort "github.com/hilmoo/gomox/transport/error"
-	"github.com/hilmoo/gomox/transport/validation"
 )
 
 type connectHandler struct {
 	servicesv1connect.Unimplemented<Feature>ServiceHandler
 
 	svc      Service
-	validate *validation.Vld
+	validate *validx.Validator
 }
 
 var _ servicesv1connect.<Feature>ServiceHandler = (*connectHandler)(nil)
 
-func NewHandler(svc Service, validate *validation.Vld) servicesv1connect.<Feature>ServiceHandler {
+func NewHandler(svc Service, validate *validx.Validator) servicesv1connect.<Feature>ServiceHandler {
 	return &connectHandler{svc: svc, validate: validate}
 }
 
@@ -326,7 +324,7 @@ func (h *connectHandler) <Feature>List(
 ) (*servicesv1.<Feature>ListResponse, error) {
 	userID, errH := helper.UserIDFromContext(ctx)
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 
 	page := helper.NewPage(req.GetPage(), req.GetPerPage(), maxPageSize)
@@ -347,11 +345,11 @@ func (h *connectHandler) <Feature>Get(
 ) (*servicesv1.<Feature>GetResponse, error) {
 	userID, errH := helper.UserIDFromContext(ctx)
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 	id, errH := helper.StrToUUIDHTTP(req.Get<Feature>Id())
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 
 	item, err := h.svc.Get(ctx, userID, id)
@@ -368,10 +366,10 @@ func (h *connectHandler) <Feature>Create(
 ) (*servicesv1.<Feature>CreateResponse, error) {
 	userID, errH := helper.UserIDFromContext(ctx)
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 	if errH = h.validate.ValidatePayload(req); errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 
 	item, err := h.svc.Create(ctx, userID, Create<Feature>Input{
@@ -391,11 +389,11 @@ func (h *connectHandler) <Feature>Delete(
 ) (*servicesv1.<Feature>DeleteResponse, error) {
 	userID, errH := helper.UserIDFromContext(ctx)
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 	id, errH := helper.StrToUUIDHTTP(req.Get<Feature>Id())
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 
 	if err := h.svc.Delete(ctx, userID, id); err != nil {
@@ -409,10 +407,10 @@ func (h *connectHandler) <Feature>Delete(
 **Rules:**
 
 - Embed `Unimplemented<Feature>ServiceHandler` and assert the interface with `var _ ... = (*connectHandler)(nil)`.
-- Handler fields: `svc Service` + `validate *validation.Vld` (+ transport-only config like `isProd` for cookies). No pool, no queries.
+- Handler fields: `svc Service` + `validate *validx.Validator` (+ transport-only config like `isProd` for cookies). No pool, no queries.
 - Order inside a method: user from context → parse IDs → `ValidatePayload` → proto→input → service → domain→proto.
 - Two error paths only:
-  - syntactic (`helper.UserIDFromContext`, `helper.StrToUUIDHTTP`, `ValidatePayload`) → `errort.ConnectError(ctx, errH)`
+  - syntactic (`helper.UserIDFromContext`, `helper.StrToUUIDHTTP`, `ValidatePayload`) → `connectx.ConnectError(ctx, errH)`
   - domain (anything from the service) → `toConnectError(ctx, err)`
 - Never `errors.Is` in a handler. Never call the repository from a handler.
 - Read optional proto fields as pointers (`req.Note`), required ones with getters (`req.GetName()`).
@@ -469,7 +467,6 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	errort "github.com/hilmoo/gomox/transport/error"
 	"github.com/ory/herodot"
 )
 
@@ -483,7 +480,7 @@ func <feature>NotFound(id uuid.UUID) error {
 }
 
 func toConnectError(ctx context.Context, err error) error {
-	return errort.ConnectError(ctx, toAppError(err))
+	return connectx.ConnectError(ctx, toAppError(err))
 }
 
 func toAppError(err error) *herodot.DefaultError {
@@ -511,13 +508,12 @@ import (
 
 	"proto/services/v1/servicesv1connect"
 
-	"github.com/hilmoo/gomox/transport/validation"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Deps struct {
 	Pool     *pgxpool.Pool
-	Validate *validation.Vld
+	Validate *validx.Validator
 	Logger   *slog.Logger
 }
 
@@ -548,7 +544,7 @@ func Provide(d Deps) Bundle {
 ```go
 type Deps struct {
 	Pool     *pgxpool.Pool
-	Validate *validation.Vld
+	Validate *validx.Validator
 	Logger   *slog.Logger
 	Cache    *cache.Cache // may be nil
 	EventBus *event.Bus   // may be nil

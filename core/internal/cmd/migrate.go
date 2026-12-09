@@ -11,7 +11,6 @@ import (
 	"web-app-template-core/internal/db/migration"
 
 	"github.com/golang-migrate/migrate/v4"
-	"github.com/hilmoo/gomox/sqlx"
 	"github.com/urfave/cli/v3"
 )
 
@@ -67,10 +66,9 @@ func migrateCommand(cfg config.Config, logger *slog.Logger) *cli.Command {
 }
 
 func runMigration(ctx context.Context, cfg config.Config, logger *slog.Logger, command string, args cli.Args) error {
-	m, cleanup, err := sqlx.NewMigratePgx(
+	m, cleanup, err := migration.NewPgx(
 		ctx,
 		cfg.DatabaseURL,
-		migration.MigrationsFS,
 		logger,
 	)
 	if err != nil {

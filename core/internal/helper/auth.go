@@ -8,8 +8,10 @@ import (
 	"strings"
 
 	"connectrpc.com/connect"
+
+	"web-app-template-core/internal/x/connectx"
+
 	"github.com/google/uuid"
-	errort "github.com/hilmoo/gomox/transport/error"
 	"github.com/ory/herodot"
 )
 
@@ -130,18 +132,18 @@ func (i *authInterceptor) authenticate(
 		if policy == AccessPublic {
 			return ctx, nil
 		}
-		return ctx, errort.ConnectError(ctx, errH)
+		return ctx, connectx.ConnectError(ctx, errH)
 	}
 
 	switch policy {
 	case AccessPublic:
 	case AccessService:
 		if !principal.Service {
-			return ctx, errort.ConnectError(ctx, herodot.ErrForbidden.WithReason("service credentials required"))
+			return ctx, connectx.ConnectError(ctx, herodot.ErrForbidden.WithReason("service credentials required"))
 		}
 	case AccessAuthenticated:
 		if !principal.Service && principal.UserID == uuid.Nil {
-			return ctx, errort.ConnectError(ctx, herodot.ErrUnauthorized.WithReason("authentication required"))
+			return ctx, connectx.ConnectError(ctx, herodot.ErrUnauthorized.WithReason("authentication required"))
 		}
 	}
 

@@ -5,8 +5,7 @@ import (
 
 	"web-app-template-core/internal/config"
 	db "web-app-template-core/internal/db/sqlc"
-
-	"github.com/hilmoo/gomox/transport/validation"
+	"web-app-template-core/internal/x/validx"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -14,7 +13,7 @@ import (
 )
 
 type HandlerParams struct {
-	Validate *validation.Vld
+	Validate *validx.Validator
 	Pool     *pgxpool.Pool
 	Queries  *db.Queries
 	Config   config.Config

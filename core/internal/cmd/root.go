@@ -6,8 +6,8 @@ import (
 	"os"
 
 	"web-app-template-core/internal/config"
+	"web-app-template-core/internal/x/logx"
 
-	"github.com/hilmoo/gomox/log"
 	"github.com/urfave/cli/v3"
 )
 
@@ -20,7 +20,7 @@ func RootCmd() {
 		os.Exit(1)
 	}
 
-	logger, err = log.New(cfg.LogLevel, cfg.LogOutput)
+	logger, err = logx.NewLogger(cfg.LogLevel, cfg.LogOutput)
 	if err != nil {
 		logger.Error("failed to initialize logger", "error", err)
 		os.Exit(1)

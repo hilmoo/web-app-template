@@ -109,7 +109,7 @@ New procedures are protected by default; only list exceptions.
 ```go
 userID, errH := helper.UserIDFromContext(ctx) // session user, or X-User-Id for service callers
 if errH != nil {
-	return nil, errort.ConnectError(ctx, errH)
+	return nil, connectx.ConnectError(ctx, errH)
 }
 
 principal, ok := helper.PrincipalFromContext(ctx) // when you need to know it's a service call

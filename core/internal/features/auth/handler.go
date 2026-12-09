@@ -6,10 +6,10 @@ import (
 	"proto/services/core/v1/corev1connect"
 
 	"web-app-template-core/internal/helper"
+	"web-app-template-core/internal/x/connectx"
+	"web-app-template-core/internal/x/validx"
 
 	"connectrpc.com/connect"
-	errort "github.com/hilmoo/gomox/transport/error"
-	"github.com/hilmoo/gomox/transport/validation"
 	"github.com/ory/herodot"
 )
 
@@ -17,13 +17,13 @@ type connectHandler struct {
 	corev1connect.UnimplementedAuthServiceHandler
 
 	svc      Service
-	validate *validation.Vld
+	validate *validx.Validator
 	isProd   bool
 }
 
 var _ corev1connect.AuthServiceHandler = (*connectHandler)(nil)
 
-func NewHandler(svc Service, validate *validation.Vld, isProd bool) corev1connect.AuthServiceHandler {
+func NewHandler(svc Service, validate *validx.Validator, isProd bool) corev1connect.AuthServiceHandler {
 	return &connectHandler{svc: svc, validate: validate, isProd: isProd}
 }
 
@@ -33,10 +33,10 @@ func (h *connectHandler) AuthLogin(
 ) (*servicesv1.AuthLoginResponse, error) {
 	callInfo, errH := handlerCallInfo(ctx)
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 	if errH = h.validate.ValidatePayload(req); errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 
 	res, err := h.svc.Login(ctx, LoginInput{
@@ -58,10 +58,10 @@ func (h *connectHandler) AuthRegister(
 ) (*servicesv1.AuthRegisterResponse, error) {
 	callInfo, errH := handlerCallInfo(ctx)
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 	if errH = h.validate.ValidatePayload(req); errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 
 	res, err := h.svc.Register(ctx, RegisterInput{
@@ -84,11 +84,11 @@ func (h *connectHandler) AuthLogout(
 ) (*servicesv1.AuthLogoutResponse, error) {
 	callInfo, errH := handlerCallInfo(ctx)
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 	token, errH := helper.SessionTokenFromHeader(callInfo.RequestHeader())
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 
 	if err := h.svc.Logout(ctx, token); err != nil {
@@ -105,7 +105,7 @@ func (h *connectHandler) AuthMe(
 ) (*servicesv1.AuthMeResponse, error) {
 	userID, errH := helper.UserIDFromContext(ctx)
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 
 	user, err := h.svc.Me(ctx, userID)
@@ -122,10 +122,10 @@ func (h *connectHandler) AuthUpdateMe(
 ) (*servicesv1.AuthUpdateMeResponse, error) {
 	userID, errH := helper.UserIDFromContext(ctx)
 	if errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 	if errH = h.validate.ValidatePayload(req); errH != nil {
-		return nil, errort.ConnectError(ctx, errH)
+		return nil, connectx.ConnectError(ctx, errH)
 	}
 
 	user, err := h.svc.UpdateMe(ctx, userID, UpdateMeInput{

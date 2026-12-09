@@ -247,8 +247,6 @@ linters:
               desc: Handlers must not use sqlc types or queries; go through the service
             - pkg: github.com/jackc/pgx
               desc: Handlers must not touch pgx; go through the service
-            - pkg: github.com/hilmoo/gomox/sqlx
-              desc: Database error mapping belongs in the repository
         "service layer: no transport, no data access":
           files:
             - "**/internal/features/**/service*.go"

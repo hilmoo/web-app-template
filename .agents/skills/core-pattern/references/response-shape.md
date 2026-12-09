@@ -40,7 +40,7 @@ return &servicesv1.ThingListResponse{
 
 ## Errors
 
-`errort.ConnectError(ctx, errH)` produces a Connect error:
+`connectx.ConnectError(ctx, errH)` produces a Connect error:
 
 ```json
 {
@@ -58,13 +58,13 @@ return &servicesv1.ThingListResponse{
 | `message` | herodot's generic error text for that status |
 | `ErrorInfo.reason` | `WithReason(...)` — the user-safe message the frontend shows |
 | `BadRequest.field_violations` | herodot `Details` — filled by `ValidatePayload` for invalid fields |
-| (log only) | `WithID`, `WithDebug`, wrapped cause — attached to the request log by `errort` |
+| (log only) | `WithID`, `WithDebug`, wrapped cause — attached to the request log by `connectx.ConnectError` |
 
 ## Handler Decision Tree
 
 ```
 Caller/ID/payload problem (UserIDFromContext, StrToUUIDHTTP, ValidatePayload)?
-  ├─ YES → return nil, errort.ConnectError(ctx, errH)
+  ├─ YES → return nil, connectx.ConnectError(ctx, errH)
   └─ NO  → service returned error?
            ├─ YES → return nil, toConnectError(ctx, err)
            └─ NO  → return &...Response{Data: toProto...(x)} (+ Pagination for lists)

@@ -2,7 +2,7 @@
 
 Every error travels one path: plain Go errors inside the feature, converted to a
 herodot error exactly once in the handler, turned into a Connect error by
-`errort.ConnectError`, and logged exactly once by the `ConnectLogger` interceptor.
+`connectx.ConnectError`, and logged exactly once by the `ConnectLogger` interceptor.
 
 ## The Chain
 
@@ -24,7 +24,7 @@ Repository              Service                 Handler                         
                                                    │   toAppError(err)               │
                                                    │   ├─ errors.Is(sentinel) → herodot.ErrX.WithID(CODE)
                                                    │   └─ unmapped → herodot.ErrInternalServerError
-                                                   │   errort.ConnectError(ctx, errH)│
+                                                   │   connectx.ConnectError(ctx, errH)│
                                                    │     ├─ attach herodot attrs to request log
                                                    │     └─ connect.NewError(code, errH) + ErrorInfo
                                                    └────────────────────────────────→│
@@ -106,7 +106,7 @@ if err != nil {
 
 | Error source | How to handle |
 |---|---|
-| `helper.UserIDFromContext`, `helper.StrToUUIDHTTP`, `h.validate.ValidatePayload` (already `*herodot.DefaultError`) | `return nil, errort.ConnectError(ctx, errH)` |
+| `helper.UserIDFromContext`, `helper.StrToUUIDHTTP`, `h.validate.ValidatePayload` (already `*herodot.DefaultError`) | `return nil, connectx.ConnectError(ctx, errH)` |
 | Anything returned by the service | `return nil, toConnectError(ctx, err)` |
 
 Never `errors.Is` in a handler. Never build `connect.NewError` by hand.
@@ -115,7 +115,7 @@ Never `errors.Is` in a handler. Never build `connect.NewError` by hand.
 
 ```go
 func toConnectError(ctx context.Context, err error) error {
-	return errort.ConnectError(ctx, toAppError(err))
+	return connectx.ConnectError(ctx, toAppError(err))
 }
 
 func toAppError(err error) *herodot.DefaultError {
@@ -183,7 +183,7 @@ func WithTx[T any](ctx context.Context, pool *pgxpool.Pool, queries *db.Queries,
 // begin/commit failures: fmt.Errorf("begin transaction: %w", err) / ("commit transaction: %w", err)
 ```
 
-Prefer explicit `helper.UserIDFromContext` + `errort.ConnectError` in handlers over `helper.WithUserID`.
+Prefer explicit `helper.UserIDFromContext` + `connectx.ConnectError` in handlers over `helper.WithUserID`.
 Change the helper signatures in the same change that migrates the last caller.
 
 ## Anti-Patterns
@@ -191,7 +191,7 @@ Change the helper signatures in the same change that migrates the last caller.
 | Anti-pattern | Why | Correct |
 |---|---|---|
 | `logger.Error(...); return err` | Logged twice (here + ConnectLogger) | `return err` |
-| `if errors.Is(err, ErrX) { return nil, connect.NewError(...) }` in handler | Duplicates `toAppError`, bypasses `errort` | `return nil, toConnectError(ctx, err)` |
+| `if errors.Is(err, ErrX) { return nil, connect.NewError(...) }` in handler | Duplicates `toAppError`, bypasses `connectx.ConnectError` | `return nil, toConnectError(ctx, err)` |
 | `herodot.ErrNotFound...` returned from service/repo | Data/business layer knows transport | Return sentinel; map in `toAppError` |
 | `sqlx.MapPgxErrorHTTP(err, "x")` in repo | Same — herodot in data layer | `fmt.Errorf("x: op: %w", err)` / sentinel |
 | `WithReason(err.Error())` | Leaks internals to client | `WithReason("safe message").WithDebug(err.Error())` |

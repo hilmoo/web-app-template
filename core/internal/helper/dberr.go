@@ -4,8 +4,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/hilmoo/gomox/sqlx"
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // MapDBError turns a database error into a domain error for a repository call named op
@@ -19,9 +20,14 @@ func MapDBError(err error, op string, notFound, conflict error) error {
 		return nil
 	case notFound != nil && errors.Is(err, pgx.ErrNoRows):
 		return fmt.Errorf("%s: %w: %w", op, notFound, err)
-	case conflict != nil && errors.Is(sqlx.ClassifyPgError(err), sqlx.ErrAlreadyExists):
+	case conflict != nil && isUniqueViolation(err):
 		return fmt.Errorf("%s: %w: %w", op, conflict, err)
 	default:
 		return fmt.Errorf("%s: %w", op, err)
 	}
+}
+
+func isUniqueViolation(err error) bool {
+	pgErr, ok := errors.AsType[*pgconn.PgError](err)
+	return ok && pgErr.Code == pgerrcode.UniqueViolation
 }

@@ -3,13 +3,14 @@ package auth
 import (
 	"proto/services/core/v1/corev1connect"
 
-	"github.com/hilmoo/gomox/transport/validation"
+	"web-app-template-core/internal/x/validx"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Deps struct {
 	Pool     *pgxpool.Pool
-	Validate *validation.Vld
+	Validate *validx.Validator
 	Secret   string
 	IsProd   bool
 }
