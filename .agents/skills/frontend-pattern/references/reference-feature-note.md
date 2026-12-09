@@ -29,7 +29,6 @@ Dependencies point down. Write top to bottom and each file typechecks against th
 | 7   | `pages/notes-page.tsx`            | Composes form + list inside `AppShell`                        |
 | 8   | `index.ts`                        | Exports `NotesPage` only                                      |
 | 9   | `src/routes/notes.tsx`            | `createFileRoute("/notes")` with `requireAuth`                |
-| 10  | `schemas.test.ts`                 | Schema accepts valid, rejects empty with the friendly message |
 
 `NoteGet` gets a hook when a page needs it (e.g. `/notes/$id`). Do not write hooks for RPCs no
 component calls yet.
@@ -253,22 +252,3 @@ This is the frontend's `register(...)` line: one file, no logic. `routeTree.gen.
 when the dev server is running, or with `pnpm --filter frontend generate-routes`. Commit it.
 Core's procedures require auth by default. On the frontend you opt in per route with
 `requireAuth`, so add it to every signed-in route.
-
-## 10. `schemas.test.ts`
-
-```ts
-import { describe, expect, it } from "vitest";
-import { noteCreateSchema } from "./schemas";
-
-describe("noteCreateSchema", () => {
-  it("accepts a title", () => {
-    expect(noteCreateSchema.safeParse({ title: "Groceries", body: "" }).success).toBe(true);
-  });
-
-  it("rejects a blank title with a friendly message", () => {
-    const result = noteCreateSchema.safeParse({ title: "  ", body: "" });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]?.message).toBe("Title is required");
-  });
-});
-```

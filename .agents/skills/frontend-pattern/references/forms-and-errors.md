@@ -76,7 +76,4 @@ map codes to strings on the frontend.
 
 ## Testing
 
-- `schemas.test.ts` per feature: valid input passes, each friendly message appears for its
-  failure. These are cheap and catch drift after regenerating orval schemas.
-- Pure helpers (`shared/lib/*`) get `*.test.ts` next to them.
-- Run with `task frontend:test` (vitest).
+No tests by default; follow the Tests section of AGENTS.md. Don't test generated or declarative zod schemas. Place any `*.test.ts` next to the code; run with `task frontend:test` (vitest).

@@ -76,7 +76,6 @@ features/<feature>/
 ├── components/                 # <name>.tsx: forms, lists, modals, feature layout
 ├── pages/                      # <name>-page.tsx: what a route renders
 ├── schemas.ts                  # form schemas (orval body .extend(...)) + z.input types
-├── schemas.test.ts             # schema tests (and other *.test.ts next to their code)
 ├── guards.ts                   # optional: route beforeLoad guards
 └── index.ts                    # public API: only what routes/other features may use
 ```
@@ -178,8 +177,7 @@ Cache rules:
    `src/api/schemas/<tag>/`.
 2. **Folder:** `features/<feature>/` with the same singular name as `core/internal/features/<feature>`.
 3. **api/:** one `use-<feature>-<op>.ts` per RPC the UI calls, with cache updates in `onSuccess`.
-4. **schemas.ts:** extend the orval body for each form with user-facing messages, and add a
-   `schemas.test.ts`.
+4. **schemas.ts:** extend the orval body for each form with user-facing messages.
 5. **components/ and pages/:** forms follow
    [references/forms-and-errors.md](references/forms-and-errors.md). Wrap signed-in pages in
    `AppShell` from `#/features/layout`.
