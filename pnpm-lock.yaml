@@ -282,8 +282,8 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
       drizzle-docs-generator:
-        specifier: ^0.8.2
-        version: 0.8.2(drizzle-orm@1.0.0-rc.5-ab785fc(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7))
+        specifier: ^0.8.3
+        version: 0.8.3(drizzle-orm@1.0.0-rc.5-ab785fc(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7))
       drizzle-kit:
         specifier: ^1.0.0-rc.5-ab785fc
         version: 1.0.0-rc.5-ab785fc
@@ -2141,8 +2141,8 @@ packages:
   dom-helpers@5.2.1:
     resolution: {integrity: sha512-nRCa7CK3VTrM2NmGkIy4cbK7IZlgBE/PYMn55rrXefr5xXDP0LdtfPnblFDoVdcAfslJ7or6iqAUnx0CCGIWQA==}
 
-  drizzle-docs-generator@0.8.2:
-    resolution: {integrity: sha512-VIjrUjX+oK1SdKNhFNSGBaF7wrcCzWdTuzoJdxYCP3L+8OH4lCgTve3bLVYnSzuCyQcwkErFQ/Q/yOto/I+uyg==}
+  drizzle-docs-generator@0.8.3:
+    resolution: {integrity: sha512-sGLTJezl4i9rC7zU90BfWspc0zf/FUerblAj4XJuaiRBNEPQB5Rddv0d+bQPuXDv3wyPtn3TnzNdRra83kYeqw==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -4750,7 +4750,7 @@ snapshots:
       '@babel/runtime': 7.29.10
       csstype: 3.2.3
 
-  drizzle-docs-generator@0.8.2(drizzle-orm@1.0.0-rc.5-ab785fc(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)):
+  drizzle-docs-generator@0.8.3(drizzle-orm@1.0.0-rc.5-ab785fc(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)):
     dependencies:
       '@typescript/typescript6': 6.0.2
       commander: 15.0.0
