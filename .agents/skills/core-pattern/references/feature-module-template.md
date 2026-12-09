@@ -282,7 +282,7 @@ func (s *service) Delete(ctx context.Context, userID, id uuid.UUID) error {
 - Service methods receive `userID` from the handler (which reads it from the auth interceptor's context).
 - Ownership check → `NotFound`, never `Forbidden`.
 - Semantic validation (quotas, state transitions, password checks) lives here and returns sentinels.
-- No proto, herodot, connect, or sqlc imports.
+- No proto, connectx, connect, or sqlc imports.
 - The `logger` is only for best-effort side effects (cache/event failures) — never log-and-return.
 
 ---
@@ -467,7 +467,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/ory/herodot"
+	"web-app-template-core/internal/x/connectx"
 )
 
 var (
@@ -483,14 +483,14 @@ func toConnectError(ctx context.Context, err error) error {
 	return connectx.ConnectError(ctx, toAppError(err))
 }
 
-func toAppError(err error) *herodot.DefaultError {
+func toAppError(err error) *connectx.Error {
 	switch {
 	case errors.Is(err, Err<Feature>NotFound):
-		return herodot.ErrNotFound.WithID("<FEATURE>_NOT_FOUND").WithReason("<feature> not found").WithWrap(err).WithDebug(err.Error())
+		return connectx.NotFound().WithID("<FEATURE>_NOT_FOUND").WithReason("<feature> not found").WithCause(err).WithDebug(err.Error())
 	case errors.Is(err, Err<Feature>AlreadyExists):
-		return herodot.ErrConflict.WithID("<FEATURE>_ALREADY_EXISTS").WithReason("<feature> already exists").WithWrap(err).WithDebug(err.Error())
+		return connectx.Conflict().WithID("<FEATURE>_ALREADY_EXISTS").WithReason("<feature> already exists").WithCause(err).WithDebug(err.Error())
 	}
-	return herodot.ErrInternalServerError.WithReason("internal error").WithWrap(err).WithDebug(err.Error())
+	return connectx.InternalFailure().WithReason("internal error").WithCause(err).WithDebug(err.Error())
 }
 ```
 

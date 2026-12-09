@@ -54,10 +54,10 @@ return &servicesv1.ThingListResponse{
 
 | Part | Source |
 |---|---|
-| `code` | `herodot.DefaultError.GRPCStatus()` code (from the herodot base: `ErrNotFound` → `not_found`) |
-| `message` | herodot's generic error text for that status |
+| `code` | `connectx.Error.Code` (e.g. `connectx.NotFound()` → `not_found`) |
+| `message` | the error's `Reason`, or its code name when empty |
 | `ErrorInfo.reason` | `WithReason(...)` — the user-safe message the frontend shows |
-| `BadRequest.field_violations` | herodot `Details` — filled by `ValidatePayload` for invalid fields |
+| `BadRequest.field_violations` | `connectx.Error.Details` — filled by `ValidatePayload` for invalid fields |
 | (log only) | `WithID`, `WithDebug`, wrapped cause — attached to the request log by `connectx.ConnectError` |
 
 ## Handler Decision Tree

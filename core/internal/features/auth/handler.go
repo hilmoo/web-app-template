@@ -10,7 +10,6 @@ import (
 	"web-app-template-core/internal/x/validx"
 
 	"connectrpc.com/connect"
-	"github.com/ory/herodot"
 )
 
 type connectHandler struct {
@@ -139,10 +138,10 @@ func (h *connectHandler) AuthUpdateMe(
 	return &servicesv1.AuthUpdateMeResponse{Data: toProtoMeUser(user)}, nil
 }
 
-func handlerCallInfo(ctx context.Context) (connect.CallInfo, *herodot.DefaultError) {
+func handlerCallInfo(ctx context.Context) (connect.CallInfo, *connectx.Error) {
 	callInfo, ok := connect.CallInfoForHandlerContext(ctx)
 	if !ok {
-		return nil, herodot.ErrInternalServerError.WithReason("missing request metadata")
+		return nil, connectx.InternalFailure().WithReason("missing request metadata")
 	}
 	return callInfo, nil
 }

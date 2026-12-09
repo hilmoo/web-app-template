@@ -6,8 +6,9 @@ import (
 	"reflect"
 	"strings"
 
+	"web-app-template-core/internal/x/connectx"
+
 	"github.com/go-playground/validator/v10"
-	"github.com/ory/herodot"
 )
 
 const ValidationErrID = "INVALID_REQUEST_PAYLOAD"
@@ -31,19 +32,19 @@ func NewValidator() *Validator {
 
 // ValidatePayload returns nil when payload satisfies its validate tags, otherwise a bad-request
 // error with one detail per failing field.
-func (val *Validator) ValidatePayload[T any](payload *T) *herodot.DefaultError {
+func (val *Validator) ValidatePayload[T any](payload *T) *connectx.Error {
 	err := val.v.Struct(payload)
 	if err == nil {
 		return nil
 	}
 
-	hErr := herodot.ErrBadRequest.
+	hErr := connectx.BadRequest().
 		WithReason("One or more fields contain validation errors").
 		WithID(ValidationErrID)
 
 	fieldErrs, ok := errors.AsType[validator.ValidationErrors](err)
 	if !ok {
-		return herodot.ErrBadRequest.WithReason("invalid request payload").WithID(ValidationErrID)
+		return connectx.BadRequest().WithReason("invalid request payload").WithID(ValidationErrID)
 	}
 	for _, fe := range fieldErrs {
 		if fe.Field() != "" {

@@ -161,11 +161,11 @@ func TestToAppErrorHidesInternals(t *testing.T) {
 	t.Parallel()
 
 	errH := toAppError(errors.New("pg: connection refused"))
-	if errH.ReasonField != "internal error" {
-		t.Errorf("reason = %q, want generic message", errH.ReasonField)
+	if errH.Reason != "internal error" {
+		t.Errorf("reason = %q, want generic message", errH.Reason)
 	}
-	if got := toAppError(ErrUserNotFound).CodeField; got != 404 {
-		t.Errorf("user not found code = %d, want 404", got)
+	if got := toAppError(ErrUserNotFound).Code.String(); got != "not_found" {
+		t.Errorf("user not found code = %q, want not_found", got)
 	}
 }
 

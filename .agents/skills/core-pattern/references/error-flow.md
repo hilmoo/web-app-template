@@ -1,7 +1,7 @@
 # Error Flow
 
 Every error travels one path: plain Go errors inside the feature, converted to a
-herodot error exactly once in the handler, turned into a Connect error by
+connectx error exactly once in the handler, turned into a Connect error by
 `connectx.ConnectError`, and logged exactly once by the `ConnectLogger` interceptor.
 
 ## The Chain
@@ -22,10 +22,10 @@ Repository              Service                 Handler                         
                            └──────────────────────→│                                 │
                                                    │ toConnectError(ctx, err)        │
                                                    │   toAppError(err)               │
-                                                   │   ├─ errors.Is(sentinel) → herodot.ErrX.WithID(CODE)
-                                                   │   └─ unmapped → herodot.ErrInternalServerError
+                                                   │   ├─ errors.Is(sentinel) → connectx.X().WithID(CODE)
+                                                   │   └─ unmapped → connectx.InternalFailure()
                                                    │   connectx.ConnectError(ctx, errH)│
-                                                   │     ├─ attach herodot attrs to request log
+                                                   │     ├─ attach error attrs to request log
                                                    │     └─ connect.NewError(code, errH) + ErrorInfo
                                                    └────────────────────────────────→│
                                                                      mlog.ConnectLogger logs the call once
@@ -59,8 +59,8 @@ func (r *postgresRepo) Create(ctx context.Context, in CreateThingInput) (Thing, 
 - Every sqlc call's error goes through `helper.MapDBError`; no hand-rolled `errors.Is(err, pgx.ErrNoRows)` or `sqlx.ClassifyPgError` in repositories.
 - `op` is `"<feature>: <operation>"`.
 - FK / not-null / check violations are not mapped by the helper; handle one explicitly only when the client must see it.
-- Never return raw pgx errors upward without wrapping; never import herodot/connect here.
-- Don't use `sqlx.MapPgxErrorHTTP` in new code — it builds herodot errors inside the data layer.
+- Never return raw pgx errors upward without wrapping; never import connectx/connect here.
+- Don't use `sqlx.MapPgxErrorHTTP` in new code — it builds transport errors inside the data layer.
 
 ## Stage 2: Service — semantic validation + sentinels
 
@@ -106,26 +106,26 @@ if err != nil {
 
 | Error source | How to handle |
 |---|---|
-| `helper.UserIDFromContext`, `helper.StrToUUIDHTTP`, `h.validate.ValidatePayload` (already `*herodot.DefaultError`) | `return nil, connectx.ConnectError(ctx, errH)` |
+| `helper.UserIDFromContext`, `helper.StrToUUIDHTTP`, `h.validate.ValidatePayload` (already `*connectx.Error`) | `return nil, connectx.ConnectError(ctx, errH)` |
 | Anything returned by the service | `return nil, toConnectError(ctx, err)` |
 
 Never `errors.Is` in a handler. Never build `connect.NewError` by hand.
 
-## Stage 4: toAppError — the only sentinel → herodot mapping
+## Stage 4: toAppError — the only sentinel → connectx mapping
 
 ```go
 func toConnectError(ctx context.Context, err error) error {
 	return connectx.ConnectError(ctx, toAppError(err))
 }
 
-func toAppError(err error) *herodot.DefaultError {
+func toAppError(err error) *connectx.Error {
 	switch {
 	case errors.Is(err, ErrThingNotFound):
-		return herodot.ErrNotFound.WithID("THING_NOT_FOUND").WithReason("thing not found").WithWrap(err).WithDebug(err.Error())
+		return connectx.NotFound().WithID("THING_NOT_FOUND").WithReason("thing not found").WithCause(err).WithDebug(err.Error())
 	case errors.Is(err, ErrThingQuotaExceeded):
-		return herodot.ErrConflict.WithID("THING_QUOTA_EXCEEDED").WithReason("quota exceeded").WithWrap(err).WithDebug(err.Error())
+		return connectx.Conflict().WithID("THING_QUOTA_EXCEEDED").WithReason("quota exceeded").WithCause(err).WithDebug(err.Error())
 	}
-	return herodot.ErrInternalServerError.WithReason("internal error").WithWrap(err).WithDebug(err.Error())
+	return connectx.InternalFailure().WithReason("internal error").WithCause(err).WithDebug(err.Error())
 }
 ```
 
@@ -136,23 +136,20 @@ func toAppError(err error) *herodot.DefaultError {
 - `WithDebug(err.Error())` carries the internal detail to the log only (not to the client); `WithWrap(err)` keeps the chain.
 - Unmapped errors fall through to 500 with a generic reason — internals never leak to the client.
 
-### Sentinel → herodot mapping
+### Sentinel → connectx mapping
 
-| Meaning | herodot base | Connect code |
+| Meaning | connectx constructor | Connect code |
 |---|---|---|
-| Not found / not owned | `herodot.ErrNotFound` | `not_found` |
-| Semantic bad input | `herodot.ErrBadRequest` | `invalid_argument` |
-| Bad credentials / no session | `herodot.ErrUnauthorized` | `unauthenticated` |
-| Authenticated but not allowed (non-ownership) | `herodot.ErrForbidden` | `permission_denied` |
-| Already exists / conflict | `herodot.ErrConflict` | `failed_precondition` |
-| Business rule / state / quota | `herodot.ErrConflict` (distinct `WithID`) | `failed_precondition` |
-| Upstream / unexpected | `herodot.ErrInternalServerError` (distinct `WithID`, e.g. `UPSTREAM_FAILED`) | `internal` |
+| Not found / not owned | `connectx.NotFound()` | `not_found` |
+| Semantic bad input | `connectx.BadRequest()` | `invalid_argument` |
+| Bad credentials / no session | `connectx.Unauthorized()` | `unauthenticated` |
+| Authenticated but not allowed (non-ownership) | `connectx.Forbidden()` | `permission_denied` |
+| Already exists / conflict | `connectx.Conflict()` | `failed_precondition` |
+| Business rule / state / quota | `connectx.Conflict()` (distinct `WithID`) | `failed_precondition` |
+| Upstream / unexpected | `connectx.InternalFailure()` (distinct `WithID`, e.g. `UPSTREAM_FAILED`) | `internal` |
 
-The Connect code comes from the herodot base's `GRPCCodeField` (herodot v0.10.8 has only
-`ErrNotFound`, `ErrUnauthorized`, `ErrForbidden`, `ErrInternalServerError`, `ErrBadRequest`,
-`ErrUnsupportedMediaType`, `ErrConflict`, `ErrMisconfiguration`, `ErrUpstreamError`).
-Do **not** use `ErrUpstreamError`: it has no gRPC code set, so it would become Connect code 0.
-The frontend tells same-code errors apart by `ErrorInfo.reason` / the logged `WithID`.
+The Connect code is the constructor's `Code`. The frontend tells same-code errors apart by
+`ErrorInfo.reason` / the logged `WithID`.
 
 ## Sentinel Declaration
 
@@ -174,7 +171,7 @@ func thingNotFound(id uuid.UUID) error {
 
 ## Shared helpers (target signatures)
 
-`helper.WithTx` and `helper.WithUserID` predate this flow and take herodot callbacks.
+`helper.WithTx` and `helper.WithUserID` predate this flow and take callbacks.
 New code expects:
 
 ```go
@@ -192,7 +189,7 @@ Change the helper signatures in the same change that migrates the last caller.
 |---|---|---|
 | `logger.Error(...); return err` | Logged twice (here + ConnectLogger) | `return err` |
 | `if errors.Is(err, ErrX) { return nil, connect.NewError(...) }` in handler | Duplicates `toAppError`, bypasses `connectx.ConnectError` | `return nil, toConnectError(ctx, err)` |
-| `herodot.ErrNotFound...` returned from service/repo | Data/business layer knows transport | Return sentinel; map in `toAppError` |
-| `sqlx.MapPgxErrorHTTP(err, "x")` in repo | Same — herodot in data layer | `fmt.Errorf("x: op: %w", err)` / sentinel |
+| `connectx.NotFound()...` returned from service/repo | Data/business layer knows transport | Return sentinel; map in `toAppError` |
+| `sqlx.MapPgxErrorHTTP(err, "x")` in repo | Same — transport errors in data layer | `fmt.Errorf("x: op: %w", err)` / sentinel |
 | `WithReason(err.Error())` | Leaks internals to client | `WithReason("safe message").WithDebug(err.Error())` |
 | Returning `Forbidden` for someone else's resource | Leaks existence | `NotFound` |

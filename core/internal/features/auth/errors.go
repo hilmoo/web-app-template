@@ -5,8 +5,6 @@ import (
 	"errors"
 
 	"web-app-template-core/internal/x/connectx"
-
-	"github.com/ory/herodot"
 )
 
 var (
@@ -20,20 +18,20 @@ func toConnectError(ctx context.Context, err error) error {
 	return connectx.ConnectError(ctx, toAppError(err))
 }
 
-func toAppError(err error) *herodot.DefaultError {
+func toAppError(err error) *connectx.Error {
 	switch {
 	case errors.Is(err, ErrUserNotFound):
-		return herodot.ErrNotFound.WithID("USER_NOT_FOUND").
-			WithReason("user not found").WithWrap(err).WithDebug(err.Error())
+		return connectx.NotFound().WithID("USER_NOT_FOUND").
+			WithReason("user not found").WithCause(err).WithDebug(err.Error())
 	case errors.Is(err, ErrInvalidCredentials):
-		return herodot.ErrUnauthorized.WithID("AUTH_INVALID_CREDENTIALS").
-			WithReason("invalid email or password").WithWrap(err).WithDebug(err.Error())
+		return connectx.Unauthorized().WithID("AUTH_INVALID_CREDENTIALS").
+			WithReason("invalid email or password").WithCause(err).WithDebug(err.Error())
 	case errors.Is(err, ErrEmailAlreadyRegistered):
-		return herodot.ErrConflict.WithID("AUTH_EMAIL_ALREADY_REGISTERED").
-			WithReason("email already registered").WithWrap(err).WithDebug(err.Error())
+		return connectx.Conflict().WithID("AUTH_EMAIL_ALREADY_REGISTERED").
+			WithReason("email already registered").WithCause(err).WithDebug(err.Error())
 	case errors.Is(err, ErrSessionNotFound):
-		return herodot.ErrUnauthorized.WithID("AUTH_SESSION_NOT_FOUND").
-			WithReason("authentication required").WithWrap(err).WithDebug(err.Error())
+		return connectx.Unauthorized().WithID("AUTH_SESSION_NOT_FOUND").
+			WithReason("authentication required").WithCause(err).WithDebug(err.Error())
 	}
-	return herodot.ErrInternalServerError.WithReason("internal error").WithWrap(err).WithDebug(err.Error())
+	return connectx.InternalFailure().WithReason("internal error").WithCause(err).WithDebug(err.Error())
 }

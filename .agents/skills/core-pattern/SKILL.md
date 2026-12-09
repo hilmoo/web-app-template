@@ -1,6 +1,6 @@
 ---
 name: core-pattern
-description: Architecture and coding pattern for the Go backend in core/ (Connect RPC + sqlc + pgx + herodot). Use whenever adding or changing a feature, RPC handler, service, repository, sqlc query, transaction, error mapping, access policy, interceptor, or wiring in core/internal — so every feature follows the same handler → service → repository layering, sentinel-error flow, and per-feature Deps/Provide wiring.
+description: Architecture and coding pattern for the Go backend in core/ (Connect RPC + sqlc + pgx). Use whenever adding or changing a feature, RPC handler, service, repository, sqlc query, transaction, error mapping, access policy, interceptor, or wiring in core/internal — so every feature follows the same handler → service → repository layering, sentinel-error flow, and per-feature Deps/Provide wiring.
 ---
 
 # Core Pattern (`core/`)
@@ -18,7 +18,7 @@ follows the same layering, error flow, and wiring described here.
 | Validation | `validate:"..."` tags injected into proto structs; `*validx.Validator.ValidatePayload`  |
 | DB | Postgres via `pgx/v5` `*pgxpool.Pool`; queries via `sqlc` (`internal/db/sqlc`, package `db`) |
 | Schema | Migrations in `internal/db/migration/migrations` (authored from `migration/` with drizzle) |
-| Errors | Plain Go errors + feature sentinels → `*herodot.DefaultError` → `connectx.ConnectError` |
+| Errors | Plain Go errors + feature sentinels → `*connectx.Error` → `connectx.ConnectError` |
 | Logging | `*slog.Logger`; request/error logging is done once by the `mlog.ConnectLogger` interceptor |
 | Auth | `helper.NewAuthInterceptor` + per-procedure `helper.AccessPolicy` |
 
@@ -67,7 +67,7 @@ handler   ── validate proto (syntactic) → user from ctx → proto→input 
    │          errors: syntactic → connectx.ConnectError(ctx, errH); domain → toConnectError(ctx, err)
    ▼
 service   ── semantic rules, ownership (→ NotFound), quotas; returns sentinels / wrapped errors
-   │          knows nothing about proto, Connect, herodot
+   │          knows nothing about proto, Connect
    ▼
 repository── sqlc calls, transactions (helper.WithTx), row → domain;
               pgx.ErrNoRows / unique violation → sentinels via helper.MapDBError;
@@ -76,14 +76,14 @@ repository── sqlc calls, transactions (helper.WithTx), row → domain;
 
 | Layer | May import | Must NOT import |
 |---|---|---|
-| handler | service iface, proto, herodot, helper | sqlc, pgx |
-| service | repository iface, domain types, slog | proto, herodot, connect, sqlc |
-| repository | sqlc `db`, pgx, helper.WithTx | proto, herodot, connect |
+| handler | service iface, proto, connectx, helper | sqlc, pgx |
+| service | repository iface, domain types, slog | proto, connectx, connect, sqlc |
+| repository | sqlc `db`, pgx, helper.WithTx | proto, connectx, connect |
 | feature ↔ feature | — | never import another feature; use consumer-side interfaces wired in `internal/app` |
 
 The import boundaries above are enforced by `depguard` in `core/.golangci.yml`, by file name:
-`handler*.go` (no sqlc, pgx), `service*.go` (no proto, connect, herodot, sqlc, pgx),
-`repository*.go` (no proto, connect, herodot), `types.go` (no proto, connect, herodot, sqlc, pgx),
+`handler*.go` (no sqlc, pgx), `service*.go` (no proto, connect, connectx, sqlc, pgx),
+`repository*.go` (no proto, connect, connectx), `types.go` (no proto, connect, connectx, sqlc, pgx),
 and any feature file importing another feature. Name files accordingly: service-side helpers go in
 `service*.go`, handler-side helpers in `handler*.go`. `depguard` only sees imports, so two rules
 stay a review matter because the layers share a package: the handler talks to the `Service`
@@ -110,10 +110,10 @@ the method might need later; do not "optimize" a pass-through away.
 
 ## Core Rules (summary)
 
-- Services and repositories return plain `error`; only the handler turns errors into herodot/Connect errors.
+- Services and repositories return plain `error`; only the handler turns errors into connectx errors.
 - Repositories map every sqlc error through `helper.MapDBError(err, "<feature>: <op>", notFound, conflict)`: `pgx.ErrNoRows` → feature sentinel, unique violation → conflict sentinel, else wrapped. No hand-rolled `ErrNoRows` / `ClassifyPgError` checks.
 - Ownership failure → `NotFound` (never leak existence).
-- Never log **and** return an error. The `ConnectLogger` interceptor logs every failed call once; `connectx.ConnectError` attaches the herodot reason/debug to that log line.
+- Never log **and** return an error. The `ConnectLogger` interceptor logs every failed call once; `connectx.ConnectError` attaches the reason/debug to that log line.
 - Handlers never use `errors.Is` — they call `toConnectError(ctx, err)` once.
 - Proto types stop at the handler; sqlc types stop at the repository. The domain struct is what flows between them.
 - Each feature declares its own `Deps` with only what it needs; `Provide()` is its single wiring point.

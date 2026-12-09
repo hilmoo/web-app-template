@@ -76,7 +76,7 @@ type CreateInput struct {
 }
 ```
 
-No proto, sqlc, pgx or herodot imports (depguard enforces it). IDs are `uuid.UUID`,
+No proto, sqlc, pgx or connectx imports (depguard enforces it). IDs are `uuid.UUID`,
 nullable columns are pointers.
 
 ## 4. `errors.go`
@@ -88,7 +88,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/ory/herodot"
+	"web-app-template-core/internal/x/connectx"
 )
 
 var ErrNoteNotFound = errors.New("note not found")
@@ -97,13 +97,13 @@ func toConnectError(ctx context.Context, err error) error {
 	return connectx.ConnectError(ctx, toAppError(err))
 }
 
-func toAppError(err error) *herodot.DefaultError {
+func toAppError(err error) *connectx.Error {
 	switch {
 	case errors.Is(err, ErrNoteNotFound):
-		return herodot.ErrNotFound.WithID("NOTE_NOT_FOUND").
-			WithReason("note not found").WithWrap(err).WithDebug(err.Error())
+		return connectx.NotFound().WithID("NOTE_NOT_FOUND").
+			WithReason("note not found").WithCause(err).WithDebug(err.Error())
 	}
-	return herodot.ErrInternalServerError.WithReason("internal error").WithWrap(err).WithDebug(err.Error())
+	return connectx.InternalFailure().WithReason("internal error").WithCause(err).WithDebug(err.Error())
 }
 ```
 

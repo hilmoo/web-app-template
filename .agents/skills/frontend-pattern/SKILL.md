@@ -46,7 +46,7 @@ navigation).
 | `mapper.go` | — | Proto messages *are* the frontend's domain types; no mapper |
 | `access.go` (`AccessPolicy`) | `guards.ts` | Route `beforeLoad` guards (`requireAuth`, `redirectIfAuthed`) |
 | `provider.go` (`Deps` + `Provide`) | `index.ts` | Single public surface; the only thing other code imports |
-| `errors.go` → herodot → Connect | `shared/lib/errors.ts` `getErrorMessage` | The far end of core's error flow |
+| `errors.go` → connectx → Connect | `shared/lib/errors.ts` `getErrorMessage` | The far end of core's error flow |
 | `helper/` | `shared/` (`components/`, `lib/`) | Cross-feature infra that knows no feature |
 | `db/sqlc/` (generated) | `api/schemas/`, `routeTree.gen.ts` (generated) | Never edit by hand |
 | `depguard` in `.golangci.yml` | `no-restricted-imports` overrides in `.oxlintrc.json` | Boundary enforcement |

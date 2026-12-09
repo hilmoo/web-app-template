@@ -255,7 +255,7 @@ linters:
               desc: Services must not use proto types; the handler maps proto to domain inputs
             - pkg: connectrpc.com/connect
               desc: Services know nothing about Connect; the handler owns transport
-            - pkg: github.com/ory/herodot
+            - pkg: web-app-template-core/internal/x/connectx
               desc: Services return plain errors and sentinels; toAppError in the handler layer maps them
             - pkg: web-app-template-core/internal/db/sqlc
               desc: Services must not use sqlc types or queries; go through the repository
@@ -269,8 +269,8 @@ linters:
               desc: Repositories return domain types, never proto types
             - pkg: connectrpc.com/connect
               desc: Repositories know nothing about Connect
-            - pkg: github.com/ory/herodot
-              desc: Repositories return sentinels; error mapping to herodot belongs to the handler layer
+            - pkg: web-app-template-core/internal/x/connectx
+              desc: Repositories return sentinels; error mapping to connectx errors belongs to the handler layer
         "domain types: no transport, no data access":
           files:
             - "**/internal/features/**/types.go"
@@ -279,8 +279,8 @@ linters:
               desc: Domain types must not depend on proto
             - pkg: connectrpc.com/connect
               desc: Domain types must not depend on Connect
-            - pkg: github.com/ory/herodot
-              desc: Domain types must not depend on herodot
+            - pkg: web-app-template-core/internal/x/connectx
+              desc: Domain types must not depend on connectx
             - pkg: web-app-template-core/internal/db/sqlc
               desc: Domain types must not depend on sqlc; map rows in the repository
             - pkg: github.com/jackc/pgx

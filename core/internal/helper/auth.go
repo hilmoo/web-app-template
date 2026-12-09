@@ -12,7 +12,6 @@ import (
 	"web-app-template-core/internal/x/connectx"
 
 	"github.com/google/uuid"
-	"github.com/ory/herodot"
 )
 
 const (
@@ -61,10 +60,10 @@ func PrincipalFromContext(ctx context.Context) (Principal, bool) {
 
 // UserIDFromContext returns the user the request acts as: the session's user, or for
 // service callers the user passed in ServiceUserIDHeader. It fails when there is none.
-func UserIDFromContext(ctx context.Context) (uuid.UUID, *herodot.DefaultError) {
+func UserIDFromContext(ctx context.Context) (uuid.UUID, *connectx.Error) {
 	p, ok := PrincipalFromContext(ctx)
 	if !ok || p.UserID == uuid.Nil {
-		return uuid.Nil, herodot.ErrUnauthorized.WithReason("user session required")
+		return uuid.Nil, connectx.Unauthorized().WithReason("user session required")
 	}
 	return p.UserID, nil
 }
@@ -139,11 +138,11 @@ func (i *authInterceptor) authenticate(
 	case AccessPublic:
 	case AccessService:
 		if !principal.Service {
-			return ctx, connectx.ConnectError(ctx, herodot.ErrForbidden.WithReason("service credentials required"))
+			return ctx, connectx.ConnectError(ctx, connectx.Forbidden().WithReason("service credentials required"))
 		}
 	case AccessAuthenticated:
 		if !principal.Service && principal.UserID == uuid.Nil {
-			return ctx, connectx.ConnectError(ctx, herodot.ErrUnauthorized.WithReason("authentication required"))
+			return ctx, connectx.ConnectError(ctx, connectx.Unauthorized().WithReason("authentication required"))
 		}
 	}
 
@@ -151,16 +150,16 @@ func (i *authInterceptor) authenticate(
 }
 
 // resolve identifies the caller. No credentials yields an empty Principal and no error.
-func (i *authInterceptor) resolve(ctx context.Context, header http.Header) (Principal, *herodot.DefaultError) {
+func (i *authInterceptor) resolve(ctx context.Context, header http.Header) (Principal, *connectx.Error) {
 	if bearer, ok := bearerToken(header); ok {
 		if i.serviceSecret == "" || subtle.ConstantTimeCompare([]byte(bearer), []byte(i.serviceSecret)) != 1 {
-			return Principal{}, herodot.ErrUnauthorized.WithReason("invalid service credentials")
+			return Principal{}, connectx.Unauthorized().WithReason("invalid service credentials")
 		}
 		principal := Principal{Service: true, UserID: uuid.Nil}
 		if v := header.Get(ServiceUserIDHeader); v != "" {
 			userID, err := uuid.Parse(v)
 			if err != nil {
-				return Principal{}, herodot.ErrBadRequest.WithReasonf("invalid %s header", ServiceUserIDHeader)
+				return Principal{}, connectx.BadRequest().WithReasonf("invalid %s header", ServiceUserIDHeader)
 			}
 			principal.UserID = userID
 		}
@@ -173,7 +172,7 @@ func (i *authInterceptor) resolve(ctx context.Context, header http.Header) (Prin
 	}
 	userID, err := i.sessions.UserIDByToken(ctx, token)
 	if err != nil {
-		return Principal{}, herodot.ErrUnauthorized.WithReason("authentication required").WithDebug(err.Error())
+		return Principal{}, connectx.Unauthorized().WithReason("authentication required").WithDebug(err.Error())
 	}
 	return Principal{UserID: userID, Service: false}, nil
 }
@@ -188,11 +187,11 @@ func bearerToken(h http.Header) (string, bool) {
 }
 
 // SessionTokenFromHeader returns the raw session token from the request's Cookie header.
-func SessionTokenFromHeader(h http.Header) (string, *herodot.DefaultError) {
+func SessionTokenFromHeader(h http.Header) (string, *connectx.Error) {
 	req := http.Request{Header: h}
 	cookie, err := req.Cookie(SessionCookieName)
 	if err != nil || cookie.Value == "" {
-		return "", herodot.ErrUnauthorized.WithReason("authentication required").WithDebug("missing session cookie")
+		return "", connectx.Unauthorized().WithReason("authentication required").WithDebug("missing session cookie")
 	}
 	return cookie.Value, nil
 }
