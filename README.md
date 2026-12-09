@@ -28,7 +28,7 @@ Where things live:
 | `frontend/src/features/<name>/`  | API hooks, components, pages per feature   |
 | `frontend/src/routes/`           | File-based routes                          |
 
-Root tooling: `Taskfile.yml` (run `task --list`; each package has its own Taskfile), `devbox.jsonc` (pinned toolchain), `.devcontainer/`, `protoforge.yaml` (generation pipeline), `.lefthook.yml` (git hooks), `.github/workflows/ci.yml`, `Dockerfile`, `zellij-dev.kdl` (layout for `task dev`), `renovate.json`.
+Root tooling: `Taskfile.yml` (run `task --list`; each package has its own Taskfile), `devbox.jsonc` (runtimes and prebuilt CLIs), `tools/go.mod` (Go codegen tools, run with `go tool`), `.devcontainer/`, `protoforge.yaml` (generation pipeline), `.lefthook.yml` (git hooks), `.github/workflows/ci.yml`, `Dockerfile`, `zellij-dev.kdl` (layout for `task dev`), `renovate.json`.
 
 ## Code generation
 

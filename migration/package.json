@@ -17,9 +17,10 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^24.19.2",
     "@types/pg": "^8.23.1",
     "drizzle-docs-generator": "^0.8.3",
-    "drizzle-kit": "^1.0.0-rc.5-ab785fc"
+    "drizzle-kit": "^1.0.0-rc.5-ab785fc",
+    "tsx": "4.23.12"
   }
 }

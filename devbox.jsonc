@@ -1,29 +1,18 @@
 {
-  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.23.0/.schema/devbox.schema.json",
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/main/.schema/devbox.schema.json",
   "packages": [
     // language runtimes
     "go@1.27.3",
     "nodejs@24.22.2",
     "pnpm@12.9.0",
-    // go tools
+    // go tools (codegen plugins and protoforge are in tools/go.mod, run via `go tool`)
     "gopls@0.23.0",
-    "sqlc@1.31.1",
     "golangci-lint@2.14.0",
-    // node tools
-    "oxlint@1.86.0",
-    "oxfmt@0.68.0",
-    "tsgolint@7.0.2003",
+    "sqlc@1.31.1",
+    // editor typescript (lint/format tools are in package.json)
     "typescript@7.0.2",
-    "tsx@4.23.12",
-    // protoc tools
-    "protobuf@35.1",
-    "protoc-gen-go@1.36.12",
-    "protoc-go-inject-tag@1.4.0",
+    // protobuf
     "buf@1.73.0",
-    // newer than nixpkgs: built from the local flake in nix/
-    "path:./nix#protoc-gen-connect-go",
-    "path:./nix#protoc-gen-es",
-    "path:./nix#protoforge",
     // other tools
     "pgformatter@5.10",
     "openapi-generator-cli@7.26.0",
@@ -34,11 +23,9 @@
   "shell": {
     "init_hook": [
       "export GOROOT=$(go env GOROOT)",
-      "export PATH=$PATH:$(go env GOPATH)/bin"
+      // puts the scripts/bin/protoforge shim on PATH
+      "export PATH=$DEVBOX_PROJECT_ROOT/scripts/bin:$PATH"
     ]
-  },
-  "env": {
-    "VACUUM": "openapi/.spectral.yaml"
   },
   "env_from": ".env"
 }

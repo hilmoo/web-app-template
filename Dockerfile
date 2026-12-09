@@ -2,7 +2,7 @@
 
 ARG NODE_VERSION=24
 ARG GO_VERSION=1.27
-ARG PNPM_VERSION=12.21.0
+ARG PNPM_VERSION=12.9.0
 
 FROM node:${NODE_VERSION}-slim AS frontend
 ARG PNPM_VERSION
@@ -26,6 +26,7 @@ FROM golang:${GO_VERSION} AS core
 WORKDIR /src
 
 COPY go.work go.work.sum ./
+RUN go work edit -dropuse=./tools
 COPY core/go.mod core/
 COPY proto/gen/go proto/gen/go
 RUN --mount=type=cache,target=/go/pkg/mod \

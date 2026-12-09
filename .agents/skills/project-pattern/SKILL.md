@@ -57,7 +57,7 @@ Follow the `<Feature><Op>` order even when the user names it differently ("GetSt
 `StatsGet`). Query names in `.sql` are verb-first (`GetUser`, `ListSessionsByUser`).
 
 Root tooling: `Taskfile.yml` (+ one per package), `protoforge.yaml` (generation pipeline),
-`devbox.jsonc` (pinned toolchain), `.lefthook.yml`, `.github/workflows/ci.yml`, `Dockerfile`,
+`devbox.jsonc` (runtimes and prebuilt CLIs), `tools/go.mod` (Go codegen tools, run with `go tool`), `.lefthook.yml`, `.github/workflows/ci.yml`, `Dockerfile`,
 `zellij-dev.kdl`.
 
 ## Generated code: edit the source, never the output

@@ -3,15 +3,15 @@ inputs:
   - directory: registry
 plugins:
   # Go
-  - local: protoc-gen-go
+  - local: [go, tool, protoc-gen-go]
     out: gen/go
     opt:
       - paths=source_relative
-  - local: protoc-gen-connect-go
+  - local: [go, tool, protoc-gen-connect-go]
     out: gen/go
     opt:
       - paths=source_relative
 
   # TypeScript
-  - local: protoc-gen-es
+  - local: gen/typescript/node_modules/.bin/protoc-gen-es
     out: gen/typescript/src

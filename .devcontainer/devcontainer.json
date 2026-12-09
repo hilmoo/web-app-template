@@ -69,9 +69,6 @@
 				"js/ts.tsdk.path": "${containerWorkspaceFolder}/.devbox/nix/profile/default/lib/typescript/lib",
 				// -- Oxc (lint / format) --
 				"oxc.path.node": "${containerWorkspaceFolder}/.devbox/nix/profile/default/bin/node",
-				"oxc.path.oxfmt": "${containerWorkspaceFolder}/.devbox/nix/profile/default/bin/oxfmt",
-				"oxc.path.oxlint": "${containerWorkspaceFolder}/.devbox/nix/profile/default/bin/oxlint",
-				"oxc.path.tsgolint": "${containerWorkspaceFolder}/.devbox/nix/profile/default/bin/tsgolint",
 				"editor.codeActionsOnSave": {
 					"source.fixAll.oxc": "explicit"
 				},

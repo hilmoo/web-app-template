@@ -5,14 +5,19 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "^12.21.0",
+      "version": "^12",
       "onFail": "warn"
     },
     "runtime": {
       "name": "node",
-      "version": "^24.22.3",
+      "version": "^24",
       "onFail": "warn"
     }
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "oxfmt": "0.73.0",
+    "oxlint": "1.88.0",
+    "oxlint-tsgolint": "7.0.2004"
+  }
 }

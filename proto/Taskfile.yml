@@ -18,7 +18,7 @@ tasks:
     cmds:
       - |
         find gen/go/models gen/go/services -name '*.pb.go' -print0 \
-          | xargs -0 -n1 protoc-go-inject-tag -input
+          | xargs -0 -n1 go tool protoc-go-inject-tag -input
 
   build-typescript:
     desc: build typescript code

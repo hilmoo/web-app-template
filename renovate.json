@@ -1,12 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended",
-    "group:monorepos",
-    "group:recommended",
-    ":dependencyDashboard",
-    ":semanticCommitTypeAll(chore)"
-  ],
+  "extends": ["config:recommended", ":semanticCommitTypeAll(chore)"],
   "timezone": "UTC",
   "schedule": ["before 6am on monday"],
   "prConcurrentLimit": 5,
@@ -25,9 +19,7 @@
     "devbox",
     "dockerfile",
     "docker-compose",
-    "devcontainer",
     "github-actions",
-    "nix",
     "custom.regex"
   ],
   "postUpdateOptions": ["gomodTidy", "pnpmDedupe"],
@@ -37,7 +29,7 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Go version in go.work (go.mod `go` directives are handled by the gomod manager)",
+      "description": "The gomod manager does not read go.work",
       "managerFilePatterns": ["/(^|/)go\\.work$/"],
       "matchStrings": ["(?m)^go (?<currentValue>\\d+\\.\\d+(?:\\.\\d+)?)\\s*$"],
       "depNameTemplate": "go",
@@ -46,126 +38,65 @@
     },
     {
       "customType": "regex",
-      "description": "golangci-lint version pinned in the CI workflow",
+      "description": "CI copies of devbox tools: same datasource as devbox.jsonc so both move in one PR",
       "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
       "matchStrings": [
-        "version: (?<currentValue>v\\d+\\.\\d+\\.\\d+)\\s",
-        "golangci-lint/v2/cmd/golangci-lint@(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+        "golangci/(?<depName>golangci-lint)-action@\\S+\\s+with:\\s+version: v(?<currentValue>\\d+\\.\\d+\\.\\d+)\\s",
+        "sqlc-dev/setup-(?<depName>sqlc)@\\S+\\s+with:\\s+sqlc-version: (?<currentValue>\\d+\\.\\d+\\.\\d+)\\s"
       ],
-      "depNameTemplate": "golangci/golangci-lint",
-      "datasourceTemplate": "github-releases"
+      "datasourceTemplate": "devbox"
     },
     {
       "customType": "regex",
-      "description": "pnpm version pinned in the Dockerfile (keep in sync with devbox.jsonc)",
+      "description": "Dockerfile copy of the devbox pnpm version",
       "managerFilePatterns": ["/(^|/)Dockerfile$/"],
       "matchStrings": ["ARG PNPM_VERSION=(?<currentValue>\\d+\\.\\d+\\.\\d+)\\s"],
       "depNameTemplate": "pnpm",
-      "datasourceTemplate": "npm"
+      "datasourceTemplate": "devbox"
     },
     {
       "customType": "regex",
-      "description": "sqlc version pinned in the CI workflow (keep in sync with devbox.jsonc)",
-      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
-      "matchStrings": ["sqlc-version: (?<currentValue>\\d+\\.\\d+\\.\\d+)\\s"],
-      "depNameTemplate": "sqlc",
-      "packageNameTemplate": "sqlc-dev/sqlc",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
-    },
-    {
-      "customType": "regex",
-      "description": "oxlint / oxfmt / tsgolint versions pinned in the CI workflow (keep in sync with devbox.jsonc)",
-      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
-      "matchStrings": [
-        "(?:pnpm dlx|--package) (?<depName>oxlint-tsgolint|oxlint|oxfmt)@(?<currentValue>\\d+\\.\\d+\\.\\d+)"
-      ],
-      "datasourceTemplate": "npm"
-    },
-    {
-      "customType": "regex",
-      "description": "Devcontainer image tag baked into the nix volume names in compose.yaml (the image line itself is handled by docker-compose)",
+      "description": "The image tag is repeated in the nix volume name",
       "managerFilePatterns": ["/(^|/)\\.devcontainer/compose\\.ya?ml$/"],
       "matchStrings": ["shared-nix-my-devcontainer-(?<currentValue>\\d{4}\\.\\d{2}\\.\\d{2})"],
-      "depNameTemplate": "ghcr.io/hilmoo/containers/my-devcontainer",
+      "depNameTemplate": "ghcr.io/hilmoo/containers/my-devcontainer-dood",
       "datasourceTemplate": "docker"
-    },
-    {
-      "customType": "regex",
-      "description": "Tool versions in the local flake, annotated with `# renovate: datasource=... depName=...` (src/vendor hashes must be refreshed by hand after a bump)",
-      "managerFilePatterns": ["/^nix/flake\\.nix$/"],
-      "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*version = \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\";"
-      ],
-      "extractVersionTemplate": "^v(?<version>.*)$"
-    },
-    {
-      "customType": "regex",
-      "description": "devbox version referenced by the devbox.jsonc $schema URL",
-      "managerFilePatterns": ["/(^|/)devbox\\.jsonc?$/"],
-      "matchStrings": ["jetify-com/devbox/(?<currentValue>\\d+\\.\\d+\\.\\d+)/"],
-      "depNameTemplate": "jetify-com/devbox",
-      "datasourceTemplate": "github-releases"
     }
   ],
   "packageRules": [
     {
-      "description": "Group GitHub Actions updates (minor/patch automerge via the rule below)",
       "matchManagers": ["github-actions"],
       "groupName": "github actions",
       "pinDigests": false
     },
     {
-      "description": "Automerge low-risk updates (minor/patch/digest) once checks pass",
       "matchUpdateTypes": ["minor", "patch", "digest", "pin"],
       "matchCurrentVersion": "!/^0\\./",
       "automerge": true
     },
     {
-      "description": "Group all non-major JS dependencies",
       "matchManagers": ["npm"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "js dependencies (non-major)"
     },
     {
-      "description": "Group all non-major Go modules",
       "matchManagers": ["gomod"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "go modules (non-major)"
     },
     {
-      "description": "Group non-major devbox (nix) tool updates",
-      "matchManagers": ["devbox"],
+      "matchDatasources": ["devbox"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "devbox tools (non-major)"
     },
     {
-      "description": "Group container images used in devcontainer / compose",
-      "matchManagers": ["docker-compose", "devcontainer"],
-      "groupName": "dev containers",
-      "matchUpdateTypes": ["minor", "patch", "digest"]
-    },
-    {
-      "description": "Keep linters / formatters in one PR",
-      "matchPackageNames": [
-        "oxlint",
-        "oxfmt",
-        "tsgolint",
-        "oxlint-tsgolint",
-        "golangci-lint",
-        "golangci/golangci-lint"
-      ],
+      "matchPackageNames": ["oxlint", "oxfmt", "oxlint-tsgolint", "golangci-lint"],
       "groupName": "lint & format tooling"
     },
     {
-      "description": "Keep protobuf / connect / buf codegen tools and runtimes together",
+      "description": "Includes tools/go.mod, so the protoc plugins always match the runtime libraries",
       "matchPackageNames": [
-        "protobuf",
         "buf",
-        "/^buf/",
-        "connectrpc/connect-go",
-        "bufbuild/protobuf-es",
-        "/^protoc-/",
         "/^@bufbuild\\//",
         "/^@connectrpc\\//",
         "/^connectrpc\\.com\\//",
@@ -174,59 +105,48 @@
       "groupName": "protobuf & connect"
     },
     {
-      "description": "Keep OpenAPI / TypeSpec / orval tooling together",
       "matchPackageNames": ["/^@typespec\\//", "/^orval/", "/^openapi-/"],
       "groupName": "openapi tooling"
     },
     {
-      "description": "Keep drizzle packages together",
       "matchPackageNames": ["/^drizzle-/"],
       "groupName": "drizzle"
     },
     {
-      "description": "Dev container image + its nix volume names must change together",
-      "matchPackageNames": ["ghcr.io/hilmoo/containers/my-devcontainer"],
+      "matchPackageNames": ["/^@tanstack\\//"],
+      "groupName": "tanstack"
+    },
+    {
+      "matchPackageNames": ["react", "react-dom", "/^@types\\/react/"],
+      "groupName": "react"
+    },
+    {
+      "description": "Image and nix volume name must change together; volume is recreated, so review by hand",
+      "matchPackageNames": ["ghcr.io/hilmoo/containers/my-devcontainer-dood"],
       "groupName": "dev containers",
       "automerge": false,
       "minimumReleaseAge": null
     },
     {
-      "description": "sqlc is pinned in devbox.jsonc and the CI workflow: one PR",
-      "matchPackageNames": ["sqlc", "sqlc-dev/sqlc"],
-      "groupName": "sqlc"
-    },
-    {
-      "description": "Keep TanStack packages together (several are pinned exactly)",
-      "matchPackageNames": ["/^@tanstack\\//"],
-      "groupName": "tanstack"
-    },
-    {
-      "description": "Keep Mantine packages together",
-      "matchPackageNames": ["/^@mantine\\//"],
-      "groupName": "mantine"
-    },
-    {
-      "description": "Keep React and its types together",
-      "matchPackageNames": ["react", "react-dom", "/^@types\\/react/"],
-      "groupName": "react"
-    },
-    {
-      "description": "Major updates: separate PRs, never automerged, labelled",
       "matchUpdateTypes": ["major"],
       "automerge": false,
       "labels": ["major-update"],
       "schedule": ["before 6am on the first day of the month"]
     },
     {
-      "description": "Runtime/toolchain versions (Go, Node, pnpm) need a human look",
-      "matchPackageNames": ["go", "golang", "nodejs", "node", "pnpm", "@types/node"],
-      "automerge": false,
-      "groupName": "toolchain versions"
+      "description": "Local node/pnpm come from devbox; devEngines only guards the major",
+      "matchDepTypes": ["devEngines.runtime", "devEngines.packageManager"],
+      "rangeStrategy": "replace"
     },
     {
-      "description": "Dev-only type packages: low noise, automerge",
-      "matchPackageNames": ["/^@types\\//"],
-      "automerge": true
+      "description": "Must match the Node major in devbox.jsonc",
+      "matchPackageNames": ["@types/node"],
+      "allowedVersions": "<25"
+    },
+    {
+      "matchPackageNames": ["go", "golang", "nodejs", "node", "pnpm"],
+      "automerge": false,
+      "groupName": "toolchain versions"
     }
   ],
   "vulnerabilityAlerts": {

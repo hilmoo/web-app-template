@@ -1,9 +1,12 @@
 services:
   workspace:
-    image: ghcr.io/hilmoo/containers/my-devcontainer:2026.12.01
+    image: ghcr.io/hilmoo/containers/my-devcontainer-dood:2026.12.01
     environment:
       # Set NIX_REMOTE=daemon in .devcontainer/.env when /nix is the host's (daemon mode).
       NIX_REMOTE: ${NIX_REMOTE:-}
+      # On the /workspaces bind mount (like the pnpm store) so they survive container rebuilds.
+      GOMODCACHE: /workspaces/.cache/go/mod
+      GOCACHE: /workspaces/.cache/go/build
     volumes:
       - ../..:/workspaces:cached
       # Named volume by default; set NIX_MOUNT_SOURCE=/nix in .devcontainer/.env to use the host's nix.
