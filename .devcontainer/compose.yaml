@@ -29,6 +29,7 @@ volumes:
   web-app-template-postgres:
   shared-dev-cache:
     name: ${CACHE_VOLUME_NAME:-shared-dev-cache}
+    external: true
   shared-nix-my-devcontainer-2026.12.01:
     name: ${NIX_VOLUME_NAME:-shared-nix-my-devcontainer-2026.12.01}
     external: true
