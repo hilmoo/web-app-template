@@ -4,11 +4,13 @@ services:
     environment:
       # Set NIX_REMOTE=daemon in .devcontainer/.env when /nix is the host's (daemon mode).
       NIX_REMOTE: ${NIX_REMOTE:-}
-      # On the /workspaces bind mount (like the pnpm store) so they survive container rebuilds.
-      GOMODCACHE: /workspaces/.cache/go/mod
-      GOCACHE: /workspaces/.cache/go/build
+      GOMODCACHE: /cache/go/mod
+      GOCACHE: /cache/go/build
+      pnpm_config_store_dir: /cache/pnpm-store
     volumes:
       - ../..:/workspaces:cached
+      # Named volume by default; set CACHE_MOUNT_SOURCE to an absolute host path in .devcontainer/.env to bind-mount instead.
+      - ${CACHE_MOUNT_SOURCE:-shared-dev-cache}:/cache
       # Named volume by default; set NIX_MOUNT_SOURCE=/nix in .devcontainer/.env to use the host's nix.
       - ${NIX_MOUNT_SOURCE:-shared-nix-my-devcontainer-2026.12.01}:/nix
     command: sleep infinity
@@ -25,6 +27,8 @@ services:
 
 volumes:
   web-app-template-postgres:
+  shared-dev-cache:
+    name: ${CACHE_VOLUME_NAME:-shared-dev-cache}
   shared-nix-my-devcontainer-2026.12.01:
     name: ${NIX_VOLUME_NAME:-shared-nix-my-devcontainer-2026.12.01}
     external: true

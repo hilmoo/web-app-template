@@ -4,6 +4,8 @@ set -e
 # host nix (daemon mode) is bind-mounted at /nix: make nix visible
 [ -e /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ] && . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
 
+[ -w /cache ] || sudo chown "$(id -u):$(id -g)" /cache
+
 direnv allow
 devbox install
 
