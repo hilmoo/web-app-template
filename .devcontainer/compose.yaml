@@ -1,6 +1,6 @@
 services:
   workspace:
-    image: ghcr.io/hilmoo/containers/my-devcontainer-dood:2026.12.01
+    image: ghcr.io/hilmoo/containers/my-devcontainer-dood:2026.12.22
     environment:
       # Set NIX_REMOTE=daemon in .devcontainer/.env when /nix is the host's (daemon mode).
       NIX_REMOTE: ${NIX_REMOTE:-}
@@ -12,7 +12,7 @@ services:
       # Named volume by default; set CACHE_MOUNT_SOURCE to an absolute host path in .devcontainer/.env to bind-mount instead.
       - ${CACHE_MOUNT_SOURCE:-shared-dev-cache}:/cache
       # Named volume by default; set NIX_MOUNT_SOURCE=/nix in .devcontainer/.env to use the host's nix.
-      - ${NIX_MOUNT_SOURCE:-shared-nix-my-devcontainer-2026.12.01}:/nix
+      - ${NIX_MOUNT_SOURCE:-shared-nix-my-devcontainer-2026.12.22}:/nix
     command: sleep infinity
 
   db:
@@ -30,6 +30,6 @@ volumes:
   shared-dev-cache:
     name: ${CACHE_VOLUME_NAME:-shared-dev-cache}
     external: true
-  shared-nix-my-devcontainer-2026.12.01:
-    name: ${NIX_VOLUME_NAME:-shared-nix-my-devcontainer-2026.12.01}
+  shared-nix-my-devcontainer-2026.12.22:
+    name: ${NIX_VOLUME_NAME:-shared-nix-my-devcontainer-2026.12.22}
     external: true
